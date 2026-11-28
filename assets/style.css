@@ -839,3 +839,38 @@ body.gfull .corri.in-corsa .cwrap::after{opacity:.75}
 @media (min-width:861px){.mg-home{margin-bottom:30px}.minig i{width:48px;height:48px;font-size:1.45rem}.minig a{width:56px}}
 
 .gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;-webkit-overflow-scrolling:touch}.gf{flex:0 0 auto;width:min(46vw,230px);scroll-snap-align:start;border-radius:18px;overflow:hidden;border:3px solid #0d1b2a;box-shadow:4px 4px 0 #0d1b2a;background:#e8f6f8}.gf img{display:block;width:100%;height:auto;aspect-ratio:600/1299;object-fit:cover}@media(min-width:900px){.gf{width:210px}}
+/* === Pieghevoli e schermi stretti (Galaxy Fold/Flip, Pixel Fold): tutto dentro lo schermo === */
+html,body{max-width:100%;overflow-x:clip}
+.zones{flex-wrap:wrap!important;overflow:visible!important}
+.minig{flex-wrap:nowrap;justify-content:center;overflow:visible}
+.minig a{flex:1 1 0;min-width:0;max-width:56px;width:auto}
+.minig i{width:100%;max-width:48px;height:auto;aspect-ratio:1}
+.minig span{max-width:100%;overflow:hidden;text-overflow:clip}
+.contakm{max-width:96%}
+@media (max-width:380px){
+  .minig{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;justify-items:center;max-width:250px;margin-left:auto;margin-right:auto}
+  .minig a{max-width:none;width:100%}
+  .minig i{max-width:44px}
+  .minig span{display:block}
+  a.popwrap.corsa{width:min(300px,86vw)}
+  a.popwrap.corsa .playme{right:0;font-size:.64rem;padding:4px 7px}
+  a.popwrap.corsa .bubble{max-width:70%;font-size:.78rem}
+  .app h3{font-size:clamp(1.05rem,5.6vw,1.4rem);overflow-wrap:anywhere}
+  .app{padding:14px}
+  .wrap{padding-left:14px;padding-right:14px}
+}
+@media (max-width:340px){
+  .apps{grid-template-columns:1fr}
+  .app{min-height:0}
+  .app .scoot{width:96px;margin-top:-30px}
+  .dock a{font-size:.7rem}
+  h1{font-size:clamp(1.6rem,9.5vw,2.4rem);overflow-wrap:anywhere}
+}
+/* schermo esterno molto basso (Flip chiuso, telefono in orizzontale) */
+@media (max-height:420px) and (max-width:900px){
+  .dock{transform:scale(.86);transform-origin:bottom center}
+}
+.contakm{white-space:normal;text-align:center;width:max-content;max-width:min(96%,420px);line-height:1.25}
+@media (min-width:861px) and (max-width:1180px){.minig span{font-size:.5rem}}
+@media (max-height:460px) and (orientation:landscape){.contakm{font-size:.62rem;padding:4px 8px}}
+@media (min-width:861px) and (max-width:1180px){.minig span{overflow:visible;letter-spacing:-.02em}}
