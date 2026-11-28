@@ -887,3 +887,6 @@ a.popwrap.corsa{max-width:100%}
   .dock a span{font-size:1.05rem}
 }
 @media (max-height:600px) and (min-width:861px){a.popwrap.corsa{width:min(360px,calc((100svh - 110px) * .98))!important}}
+/* Zona fotocamere (schermo esterno Flip, telefoni con foro): niente testo sotto le fotocamere quando il browser usa tutto lo schermo */
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.dock{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px))}
