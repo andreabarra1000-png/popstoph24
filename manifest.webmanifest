@@ -1,8 +1,16 @@
 {
  "name": "Pop Stop h24 Casavatore",
  "short_name": "Pop Stop",
- "start_url": "./",
+ "id": "./",
+ "start_url": "./?app=1",
+ "scope": "./",
  "display": "standalone",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "description": "Distributori automatici aperti 24 ore su 24 a Casavatore: prodotti, consegna a domicilio e i giochi di POP.",
  "background_color": "#061219",
  "theme_color": "#061219",
  "lang": "it",

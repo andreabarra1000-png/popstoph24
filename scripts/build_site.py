@@ -1313,8 +1313,10 @@ def tecnici():
     pages = ["", "consegna-a-domicilio/", "prodotti/", "snack-americani-napoli/", "gioco/", "gioco/corri/", "classifiche/"] + [f"gioco/{f[0]}/" for f in FILM] + [f"{k}/" for k in TEMI] + [f"prodotti/{CAT_SLUG[c]}/" for c in ORDINE if any(p["c"] == c for p in PRODOTTI)] + [f"zona/{k}/" for k in ZONE]
     urls = "".join(f"  <url><loc>{BASE}{p}</loc><lastmod>{OGGI}</lastmod></url>\n" for p in pages)
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
+    write("sw.js", "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><meta charset=utf-8><meta name=viewport content=\\'width=device-width\\'><body style=\\'background:#061219;color:#fff;font-family:sans-serif;text-align:center;padding:40px\\'><h1>Pop Stop h24</h1><p>Sei offline. Riprova appena torna la connessione.</p>',{headers:{'Content-Type':'text/html; charset=utf-8'}})))}});\n")
     write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /scripts/\nSitemap: {BASE}sitemap.xml\n")
-    write("manifest.webmanifest", json.dumps({"name": "Pop Stop h24 Casavatore", "short_name": "Pop Stop", "start_url": "./", "display": "standalone",
+    write("manifest.webmanifest", json.dumps({"name": "Pop Stop h24 Casavatore", "short_name": "Pop Stop", "id": "./", "start_url": "./?app=1", "scope": "./", "display": "standalone", "display_override": ["fullscreen", "standalone"], "orientation": "any",
+        "description": "Distributori automatici aperti 24 ore su 24 a Casavatore: prodotti, consegna a domicilio e i giochi di POP.",
         "background_color": "#061219", "theme_color": "#061219", "lang": "it",
         "icons": [{"src": "assets/popstop-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "assets/popstop-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}, ensure_ascii=False, indent=1))
     cats = ", ".join(f"{c} ({sum(1 for p in PRODOTTI if p['c']==c)})" for c in ORDINE)

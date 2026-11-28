@@ -214,3 +214,25 @@ if(window.NodeList&&!NodeList.prototype.forEach)NodeList.prototype.forEach=Array
       idle(function(){["assets/corri.js","assets/film.js","assets/gioco.js","assets/full.js","assets/classifica.js"].forEach(function(f){pre(base+f,"script")})});}
   })();
 })();
+
+/* App installabile: si apre a tutto schermo come un'app (anche sullo schermo esterno dei pieghevoli) */
+(function(){
+  try{if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register((document.querySelector('link[rel=manifest]')||{href:"/manifest.webmanifest"}).href.replace("manifest.webmanifest","sw.js")).catch(function(){})})}catch(e){}
+  var inApp=window.matchMedia&&(matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+  if(inApp||document.body.classList.contains("pg-gioco"))return;
+  var no=false;try{no=localStorage.getItem("ps-noinst")==="1"}catch(e){}
+  if(no)return;
+  var ev=null,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.MSStream;
+  function bar(testo,azione){
+    if(document.querySelector(".instbar"))return;
+    var d=document.createElement("div");d.className="instbar";
+    d.innerHTML='<span class="ib-ic">📲</span><span class="ib-tx">'+testo+'</span>'+(azione?'<button type="button" class="ib-ok">Installa</button>':'')+'<button type="button" class="ib-x" aria-label="Chiudi">✕</button>';
+    document.body.appendChild(d);
+    d.querySelector(".ib-x").onclick=function(){d.remove();try{localStorage.setItem("ps-noinst","1")}catch(e){}};
+    if(azione)d.querySelector(".ib-ok").onclick=function(){azione();d.remove()};
+  }
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ev=e;
+    setTimeout(function(){bar("<b>App Pop Stop</b> a tutto schermo, anche sullo schermo esterno",function(){ev.prompt();ev.userChoice.then(function(){ev=null})})},2500)});
+  window.addEventListener("appinstalled",function(){var b=document.querySelector(".instbar");if(b)b.remove()});
+  if(ios)setTimeout(function(){bar("Per l'app a tutto schermo: tocca <b>Condividi</b> ⬆️ e poi <b>Aggiungi alla schermata Home</b>")},4000);
+})();
