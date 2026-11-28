@@ -874,3 +874,16 @@ html,body{max-width:100%;overflow-x:clip}
 @media (min-width:861px) and (max-width:1180px){.minig span{font-size:.5rem}}
 @media (max-height:460px) and (orientation:landscape){.contakm{font-size:.62rem;padding:4px 8px}}
 @media (min-width:861px) and (max-width:1180px){.minig span{overflow:visible;letter-spacing:-.02em}}
+/* POP sempre dentro la sua colonna (schermi esterni larghi e bassi) */
+a.popwrap.corsa{max-width:100%}
+@media (min-width:861px){a.popwrap.corsa .playme{right:0}}
+/* Schermi bassi (Flip chiuso, pieghevoli in orizzontale): POP più piccolo e barra in basso compatta */
+@media (max-height:600px){
+  a.popwrap.corsa{width:min(var(--popw,420px),calc((100svh - 150px) * .98),92vw)!important;margin-top:10px}
+  a.popwrap.corsa .bubble{font-size:.74rem!important;max-width:74%}
+  a.popwrap.corsa .playme{font-size:.66rem;padding:4px 8px}
+  .dock{padding:5px;gap:5px;border-radius:16px}
+  .dock a{min-height:40px;flex-direction:row;gap:6px;font-size:.78rem;border-radius:12px}
+  .dock a span{font-size:1.05rem}
+}
+@media (max-height:600px) and (min-width:861px){a.popwrap.corsa{width:min(360px,calc((100svh - 110px) * .98))!important}}
