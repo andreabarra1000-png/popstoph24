@@ -1,6 +1,6 @@
 {
- "ultimoFormato": "classifica",
- "ultimoGiorno": "2026-12-02",
+ "ultimoFormato": "notte",
+ "ultimoGiorno": "2026-12-03",
  "storico": [
   {
    "giorno": "2026-12-02",
@@ -13,6 +13,10 @@
   {
    "giorno": "2026-12-02",
    "formato": "classifica"
+  },
+  {
+   "giorno": "2026-12-03",
+   "formato": "notte"
   }
  ]
 }
