@@ -12,7 +12,8 @@ if post.get('programmato') or post.get('avvisato'):
     sys.exit(0)
 fmt = {'classifica': 'Top 5 della settimana', 'ieri': 'I più presi di ieri', 'ricarica': 'Appena ricaricato',
        'ultimi': 'Ultimi pezzi', 'notte': 'Sono le 3 di notte'}.get(post['formato'], post['formato'])
-corpo = ('Il server ha preparato il reel di **%s alle %s** (%s): Claude oggi non ha programmato niente.\n\n'
+corpo = ('Il server ha preparato un reel di riserva per **%s alle %s** (%s).\n\n'
+         '⚠️ **Prima controlla il calendario di Metricool:** se per quel giorno c\'è già un reel programmato da Claude, ignora questo avviso e chiudilo.\n\n'
          '**Video:** %s\n**Copertina:** %s\n\n'
          '**Come pubblicarlo (1 minuto):** apri Metricool → Pianificazione → nuovo post → Instagram Reel + Facebook Reel + TikTok → '
          'carica il video dal link qui sopra (scaricalo prima sul telefono) → incolla il testo qui sotto → data %s ore %s → Programma.\n\n'
