@@ -1,0 +1,53 @@
+name: Stock dal gestionale
+
+# Aggiorna stock.json e le pagine del sito leggendo le scorte dal gestionale (Supabase).
+# Gira da solo ogni 3 ore; si può lanciare a mano da Actions > "Stock dal gestionale" > Run workflow.
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock
+  cancel-in-progress: false
+
+jobs:
+  stock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Leggi le scorte (solo nomi e quantità, niente prezzi)
+        env:
+          URL: https://zxuylcmizwoirkgsoffj.supabase.co/rest/v1/rpc/stock_sito
+          # chiave pubblica "anon": può solo chiamare stock_sito(), nient'altro
+          KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4dXlsY21pendvaXJrZ3NvZmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDQ4MzEsImV4cCI6MjExMTQ4MDgzMX0.evc4OfGM_TeqE3DuMaS7bglyJBtOhQku4b9UAHbnPSI
+        run: |
+          curl -fsS --retry 3 -X POST "$URL" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}' -o /tmp/macchine.json
+          python3 - <<'EOF'
+          import json, sys
+          d = json.load(open("/tmp/macchine.json"))
+          m = d.get("macchine") or {}
+          pezzi = sum(int(s.get("q") or 0) for v in m.values() for s in v)
+          print("macchine:", len(m), "pezzi:", pezzi)
+          if len(m) < 4 or pezzi < 50:
+              sys.exit("Dati scorte incompleti: non aggiorno il sito")
+          EOF
+      - name: Rigenera il sito
+        run: |
+          python3 scripts/build_stock.py /tmp/macchine.json > /tmp/stock.json
+          mv /tmp/stock.json stock.json
+          python3 scripts/build_site.py
+      - name: Pubblica se è cambiato qualcosa
+        run: |
+          git config user.name "Pop Stop gestionale"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Niente di nuovo"; exit 0; fi
+          git commit -m "Stock aggiornato dal gestionale $(TZ=Europe/Rome date '+%d/%m %H:%M')"
+          git pull --rebase -q && git push -q
