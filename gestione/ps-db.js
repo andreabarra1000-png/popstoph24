@@ -18,7 +18,11 @@
 #psdlg .r{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eef4f5;font-size:14px}#psdlg .r span{flex:1;min-width:0;overflow-wrap:anywhere}
 #psdlg input,#psdlg select{font-size:15px;padding:10px;border:2px solid #cfe3e6;border-radius:12px}#psdlg input{flex:1;min-width:0}
 #psdlg button{font-size:14px;font-weight:800;padding:10px 12px;border:0;border-radius:12px;background:#19b5a8;color:#fff;cursor:pointer}
-#psdlg button.x{background:#eef4f5;color:#0b3d45}#psdlg small{color:#678}`;
+#psdlg button.x{background:#eef4f5;color:#0b3d45}#psdlg small{color:#678}
+#psfat{position:fixed;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
+#psfat i{position:absolute;top:-4px;right:-4px;background:#e5484d;color:#fff;font-style:normal;font-size:11px;font-weight:800;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 4px}
+#psdlg .f{border:1px solid #e3eef0;border-radius:14px;padding:10px;margin:8px 0}#psdlg .f .r{border:0;padding:4px 0}
+#psdlg .f input[type=number]{flex:0 0 74px}`;
   function stile(){ if(document.getElementById('pscss')) return; const s=document.createElement('style'); s.id='pscss'; s.textContent=css; document.head.appendChild(s); }
 
   async function carica(){
@@ -123,6 +127,45 @@
       }catch(err){ msg('Errore: '+(err.message||err)); } };
   }
 
+  // 🧾 righe di fattura che il server non ha saputo abbinare da solo
+  const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  async function leggi(p){ const {data}=await sb.from('docs').select('data').eq('path',p).maybeSingle(); return data?data.data:null; }
+  async function contaFatture(){ const q=await leggi('fatture/da-abbinare'); const n=(q&&q.items||[]).length; const b=document.getElementById('psfat'); if(b) b.innerHTML='🧾'+(n?`<i>${n}</i>`:''); return n; }
+  async function fatture(){
+    stile(); const d=document.createElement('div'); d.id='psdlg';
+    const [q,reg,stk,cst,ug]=await Promise.all(['fatture/da-abbinare','fatture/regole','stock/current','costi/current','fatture/ultimo_giro'].map(leggi));
+    const items=(q&&q.items)||[];
+    const nomi=[...new Set([...((stk&&stk.items)||[]).map(x=>x.n||x.name),...((cst&&cst.items)||[]).map(x=>x.n)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+    const gruppi={}; items.forEach(x=>(gruppi[x.k]=gruppi[x.k]||[]).push(x));
+    d.innerHTML=`<div class="b"><h2>🧾 Fatture da abbinare</h2>
+      <small>Ultima lettura di Fatture in Cloud: ${ug&&ug.ts?new Date(ug.ts).toLocaleString('it-IT')+(ug.ok?' ✅':' ⚠️ '+esc(ug.errore)):'—'}</small>
+      <p style="font-size:13px;color:#456">Per ogni riga scegli il prodotto delle macchine e quanti pezzi vendibili ci sono in <b>1</b> unità della fattura (es. cartone da 24 → 24). Lo imposti una volta sola: dalle prossime fatture lo fa da solo.</p>
+      <datalist id="psnomi">${nomi.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      ${Object.entries(gruppi).map(([k,g],i)=>{ const x=g[0]; const tot=g.reduce((a,y)=>a+Number(y.qta||0),0);
+        return `<div class="f" data-k="${esc(k)}"><div class="r"><span><b>${esc(x.descrizione)}</b><br><small>${esc(x.fornitore)} · ${g.map(y=>esc(y.fattura.split(' ').slice(1).join(' '))).join(', ')} · qtà ${tot} · € ${Number(x.totale).toFixed(2)} (IVA ${x.iva}%)</small></span></div>
+        <div class="r"><input list="psnomi" placeholder="prodotto" value="${esc(x.proposta||'')}"><input type="number" min="1" step="1" placeholder="pz" value="${x.pezziProposti||''}"></div>
+        <div class="r"><span></span><button class="x" data-no>Non è merce</button><button data-ok>Salva</button></div></div>`; }).join('')||'<p>✅ Niente da abbinare.</p>'}
+      <p id="psmsg"></p>
+      <div class="r"><span></span><button class="x" id="psrun">Leggi le fatture ora</button><button class="x" id="psch">Chiudi</button></div></div>`;
+    document.body.appendChild(d);
+    const msg=t=>d.querySelector('#psmsg').textContent=t;
+    d.onclick=e=>{ if(e.target===d) d.remove(); };
+    d.querySelector('#psch').onclick=()=>d.remove();
+    async function salva(k,regola){
+      const r=(await leggi('fatture/regole'))||{items:{}}; r.items=r.items||{}; r.items[k]={...regola,da:'Andrea',ts:new Date().toISOString()};
+      const cq=(await leggi('fatture/da-abbinare'))||{items:[]}; cq.items=(cq.items||[]).filter(x=>x.k!==k);
+      const a=await sb.from('docs').upsert({path:'fatture/regole',data:r}); const b=await sb.from('docs').upsert({path:'fatture/da-abbinare',data:cq});
+      if(a.error||b.error) return msg('Non salvato: '+((a.error||b.error).message));
+      d.querySelector(`[data-k="${CSS.escape(k)}"]`).remove(); msg('Salvato: verrà applicato alla prossima lettura.'); contaFatture();
+    }
+    d.querySelectorAll('.f').forEach(f=>{ const k=f.dataset.k; const [p,x]=f.querySelectorAll('input');
+      f.querySelector('[data-no]').onclick=()=>salva(k,{ignora:true});
+      f.querySelector('[data-ok]').onclick=()=>{ const n=p.value.trim(), pz=parseInt(x.value,10); if(!n) return msg('Scegli il prodotto'); if(!(pz>0)) return msg('Indica i pezzi per unità'); salva(k,{p:n,x:pz}); }; });
+    d.querySelector('#psrun').onclick=async()=>{ msg('Lettura in corso… (fino a 1 minuto)');
+      try{ const {data:{session}}=await sb.auth.getSession(); const r=await fetch(URL_SB+'/functions/v1/sync-fatture',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:ANON}}); const j=await r.json(); d.remove(); await fatture(); document.querySelector('#psdlg #psmsg').textContent=(j.log||[]).join(' · ')||j.errore||''; contaFatture(); }
+      catch(err){ msg('Errore: '+(err.message||err)); } };
+  }
+
   window.claude=window.claude||{};
   window.claude.use=async function(k){
     if(k!=='db') return null; // il riconoscimento da foto funzionava solo dentro Claude
@@ -132,7 +175,8 @@
       const {data:{session}}=await sb.auth.getSession();
       utente=session&&session.user?session.user:await login();
       if(!(await profilo())) return null;
-      if(ruolo==='admin'){ stile(); const b=document.createElement('button'); b.id='psadm'; b.title='Collaboratori e dati'; b.textContent='👥'; b.onclick=pannello; document.body.appendChild(b); }
+      if(ruolo==='admin'){ stile(); const b=document.createElement('button'); b.id='psadm'; b.title='Collaboratori e dati'; b.textContent='👥'; b.onclick=pannello; document.body.appendChild(b);
+        const f=document.createElement('button'); f.id='psfat'; f.title='Fatture da abbinare'; f.textContent='🧾'; f.onclick=fatture; document.body.appendChild(f); contaFatture(); }
       return creaDb();
     })();
     return pronto;
