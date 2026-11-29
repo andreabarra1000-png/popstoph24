@@ -1,11 +1,11 @@
 name: Social automatici
 
-# Ogni sera: se per domani non c'è già un post su Metricool (di norma il reel fatto da Claude),
-# il server crea un reel con i dati veri delle macchine e lo programma.
-# Pubblica davvero solo con la variabile SOCIAL_ATTIVO = si e il secret METRICOOL_TOKEN.
+# Ogni sera alle 21:37: se per domani Claude non ha già programmato un reel (social/programmati.json o Metricool),
+# il server crea un reel con i dati veri delle macchine. Con Metricool Starter (senza API) avvisa Andrea
+# con una issue (email) e lui lo pubblica; con SOCIAL_ATTIVO = si e METRICOOL_TOKEN lo programma da solo.
 on:
   schedule:
-    - cron: "23 18 * * *"
+    - cron: "37 20 * * *"   # 21:37 italiane: dopo la sveglia di Claude delle 19:30
   workflow_dispatch:
     inputs:
       formato:
@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: social
@@ -48,7 +49,7 @@ jobs:
         id: crea
         run: |
           python3 social/auto.py | tee /tmp/log.txt
-          echo "giorno=$(python3 -c "import json;print(json.load(open('social/stato.json')).get('ultimoGiorno',''))")" >> "$GITHUB_OUTPUT"
+          echo "giorno=$(cat /tmp/giorno_creato 2>/dev/null)" >> "$GITHUB_OUTPUT"
       - name: Metti online video e copertina
         run: |
           git config user.name "Pop Stop social"
@@ -57,9 +58,12 @@ jobs:
           if git diff --cached --quiet; then echo "Niente di nuovo"; exit 0; fi
           git commit -m "Reel automatico ${{ steps.crea.outputs.giorno }}"
           git pull --rebase -q && git push -q
-      - name: Programma su Metricool
+      - name: Programma su Metricool o avvisa Andrea
         if: steps.crea.outputs.giorno != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 social/pubblica.py "${{ steps.crea.outputs.giorno }}"
+          python3 social/avvisa.py "${{ steps.crea.outputs.giorno }}"
           git add social/media || true
           if ! git diff --cached --quiet; then git commit -m "Reel automatico programmato" && git pull --rebase -q && git push -q; fi

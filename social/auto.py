@@ -107,6 +107,11 @@ def main():
     domani = (dt.datetime.now(ROMA) + dt.timedelta(days=1)).strftime('%Y-%m-%d')
     giorno = os.environ.get('GIORNO', '').strip() or domani
     esistenti = post_domani(token, giorno)
+    prog_p = os.path.join(HERE, 'programmati.json')   # i giorni già coperti dai reel di Claude
+    prog = json.load(open(prog_p)) if os.path.exists(prog_p) else {}
+    if not esistenti and giorno in prog and not os.environ.get('FORMATO'):
+        print('Per il %s Claude ha già programmato: %s. Non faccio niente.' % (giorno, prog[giorno]))
+        return
     if esistenti:
         print('Per il %s c\'è già un post su Metricool (%d): non faccio niente.' % (giorno, len(esistenti)))
         return
@@ -161,6 +166,7 @@ def main():
             if os.path.exists(p):
                 os.remove(p)
     print('Pronto:', mp4, os.path.getsize(mp4) // 1024, 'KB')
+    open('/tmp/giorno_creato', 'w').write(giorno)
 
 
 if __name__ == '__main__':

@@ -19,5 +19,7 @@
  "video": "https://popstoph24.it/social/media/2026-12-02.mp4",
  "copertina": "https://popstoph24.it/social/media/2026-12-02.jpg",
  "attivo": false,
- "programmato": false
+ "programmato": false,
+ "avvisato": true,
+ "nota": "prova del 29/11, non pubblicata"
 }
