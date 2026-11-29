@@ -64,9 +64,16 @@ def card_sprite(nome, img_path, size=520):
     if img_path and os.path.exists(img_path):
         try:
             p = Image.open(img_path).convert('RGBA')
-            pad = 60
+            arr = np.asarray(p).astype(np.int16)
+            pieno = (arr[..., 3] > 20) & (arr[..., :3].min(axis=2) < 235)   # niente bordo bianco
+            ys, xs = np.nonzero(pieno)
+            if len(xs):
+                m = 6
+                p = p.crop((max(0, xs.min() - m), max(0, ys.min() - m), min(p.width, xs.max() + m), min(p.height, ys.max() + m)))
+            pad = 48
             s = (size - pad * 2) * 2
-            p.thumbnail((s, s), Image.LANCZOS)
+            k = min(s / p.width, s / p.height)
+            p = p.resize((max(1, int(p.width * k)), max(1, int(p.height * k))), Image.LANCZOS)
             base.alpha_composite(p, (int((14 + size / 2) * 2 - p.width / 2), int((14 + size / 2) * 2 - p.height / 2)))
         except Exception:
             img_path = None

@@ -61,7 +61,12 @@ def post_domani(token, giorno):
     return r.get('data', r) if isinstance(r, dict) else r
 
 
+ALCOL = re.compile(r"jack|birra|heineken|corona|tennent|peroni|beck|prosecco|mo[eë]t|champagne|bacardi|breezer|vino|spritz|mojito|gin |vodka|rum ", re.I)
+
+
 def scegli(dati, stato, forzato):
+    for k in ('topSettimana', 'topIeri', 'ricaricati', 'ultimiPezzi', 'inStock'):
+        dati[k] = [x for x in dati.get(k, []) if not ALCOL.search(x)]
     liste = {'classifica': dati.get('topSettimana', []), 'ieri': dati.get('topIeri', []),
              'ricarica': dati.get('ricaricati', []), 'ultimi': dati.get('ultimiPezzi', []),
              'notte': (dati.get('topIeri') or dati.get('topSettimana') or [])}
