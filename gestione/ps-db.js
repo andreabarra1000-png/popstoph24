@@ -182,7 +182,7 @@
     const POS={TCN41:'1ª da sinistra',TCN42:'2ª da sinistra',TCN43:'2ª da destra',TCN44:'1ª da destra'};
     const M={}; let agg=''; const giorni=[];
     for(const r of righe||[]){ if(!/^corrispettivi\/g-/.test(r.path)) continue; const g=r.path.slice(16); let t=0;
-      for(const [m,v] of Object.entries(r.data.macchine||{})){ const x=M[m]=M[m]||{euro:0,pezzi:0,iva:{}}; x.euro+=v.euro; x.pezzi+=v.pezzi; t+=v.euro; for(const [al,e] of Object.entries(v.iva||{})) x.iva[al]=(x.iva[al]||0)+e; }
+      for(const [m,v] of Object.entries(r.data.macchine||{})){ const x=M[m]=M[m]||{euro:0,pezzi:0,iva:{},contante:0,noContante:0}; x.euro+=v.euro; x.pezzi+=v.pezzi; x.contante+=v.contante||0; x.noContante+=v.noContante||0; t+=v.euro; for(const [al,e] of Object.entries(v.iva||{})) x.iva[al]=(x.iva[al]||0)+e; }
       giorni.push([g,t]); if(r.data.aggiornato>agg) agg=r.data.aggiornato; }
     const tot=Object.values(M).reduce((s,x)=>s+x.euro,0);
     const scorp=(lordo,al)=>{const imp=lordo/(1+al/100);return [imp,lordo-imp];};
@@ -192,9 +192,16 @@
       <small>Ultimo invio all'Agenzia: <b>${st.ultimoInvio?gg(st.ultimoInvio):'—'}</b>${scad?` · prossimo invio entro il <b>${gg(scad)}</b> (${giorniMancanti} giorni)`:''}</small>
       <p style="font-size:13px;color:#456;margin:8px 0">Periodo da inviare: <b>dal ${gg(da)} a oggi ${gg(a)}</b>. Incassi delle macchine da Vado (IVA inclusa, senza delivery, senza vendite non erogate o rimborsate)${agg?', aggiornati alle '+new Date(agg).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):''}. Confrontali con la lettura di Vendinguard: fa fede la macchina.</p>
       <div class="tot">Totale ${eu(tot)}</div>
-      ${['TCN41','TCN42','TCN43','TCN44'].map(m=>{const x=M[m]||{euro:0,pezzi:0,iva:{}};const al=Object.keys(x.iva).sort();
-        return `<div class="mac"><b>${m}</b> <small>${POS[m]}</small><div class="tot" style="font-size:18px">${eu(x.euro)} <small>(${x.pezzi} vendite)</small></div>
-        <table><tr><th>IVA</th><th>Lordo</th><th>Imponibile</th><th>Imposta</th></tr>${al.map(k=>{const [i,t]=scorp(x.iva[k],+k);return `<tr><td>${k}%</td><td>${eu(x.iva[k])}</td><td>${eu(i)}</td><td>${eu(t)}</td></tr>`;}).join('')||'<tr><td colspan="4">nessuna vendita</td></tr>'}</table></div>`;}).join('')}
+      <p style="font-size:13px;color:#456;margin:6px 0">In Vendinguard: <b>Rilevazione manuale → Tipo di dati: PARZIALE</b>, poi per ogni macchina copia le caselle qui sotto.</p>
+      ${['TCN41','TCN42','TCN43','TCN44'].map(m=>{const x=M[m]||{euro:0,pezzi:0,iva:{},contante:0,noContante:0};const al=Object.keys(x.iva).sort();
+        const vecchi=x.euro>0&&!x.contante&&!x.noContante;
+        return `<div class="mac"><b>${m}</b> <small>${POS[m]}</small>
+        <table><tr><td>VENDUTO</td><td><b>${eu(x.euro)}</b></td></tr>
+        <tr><td>VEN. CONTANTE</td><td><b>${vecchi?'—':eu(x.contante)}</b></td></tr>
+        <tr><td>VEN. NO CONT.</td><td><b>${vecchi?'—':eu(x.noContante)}</b></td></tr>
+        <tr><td>IN CASSA <small>(contali tu: dovrebbero essere circa le vendite in contanti, meno il resto dato)</small></td><td>${vecchi?'—':'≈ '+eu(x.contante)}</td></tr>
+        <tr><td>EROGAZIONI</td><td><b>${x.pezzi}</b></td></tr></table>
+        <details><summary style="cursor:pointer;font-size:13px;color:#456">Divisione per IVA</summary><table><tr><th>IVA</th><th>Lordo</th><th>Imponibile</th><th>Imposta</th></tr>${al.map(k=>{const [i,t]=scorp(x.iva[k],+k);return `<tr><td>${k}%</td><td>${eu(x.iva[k])}</td><td>${eu(i)}</td><td>${eu(t)}</td></tr>`;}).join('')||'<tr><td colspan="4">nessuna vendita</td></tr>'}</table></details></div>`;}).join('')}
       <details><summary style="cursor:pointer;font-size:14px;color:#0b3d45">Incasso giorno per giorno</summary><table>${giorni.map(([g,t])=>`<tr><td>${gg(g)}</td><td>${eu(t)}</td></tr>`).join('')}</table></details>
       <h3>Quando hai fatto l'invio con Vendinguard</h3>
       <div class="r"><span>Data dell'invio</span><input id="psdinv" type="date" value="${a}" style="flex:0 0 auto"></div>
