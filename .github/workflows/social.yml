@@ -1,0 +1,65 @@
+name: Social automatici
+
+# Ogni sera: se per domani non c'è già un post su Metricool (di norma il reel fatto da Claude),
+# il server crea un reel con i dati veri delle macchine e lo programma.
+# Pubblica davvero solo con la variabile SOCIAL_ATTIVO = si e il secret METRICOOL_TOKEN.
+on:
+  schedule:
+    - cron: "23 18 * * *"
+  workflow_dispatch:
+    inputs:
+      formato:
+        description: "classifica, ieri, ricarica, ultimi, notte (vuoto = a rotazione)"
+        required: false
+      giorno:
+        description: "AAAA-MM-GG (vuoto = domani)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      METRICOOL_TOKEN: ${{ secrets.METRICOOL_TOKEN }}
+      SOCIAL_ATTIVO: ${{ vars.SOCIAL_ATTIVO }}
+      FORMATO: ${{ github.event.inputs.formato }}
+      GIORNO: ${{ github.event.inputs.giorno }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Strumenti
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg librsvg2-bin > /dev/null
+          pip install -q numpy scipy pillow opencv-python-headless
+          mkdir -p social/fonts
+          curl -sSLo social/fonts/LilitaOne-Regular.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf"
+          curl -sSLo "social/fonts/Rubik[wght].ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik%5Bwght%5D.ttf"
+          rsvg-convert -h 860 assets/pop.svg -o social/pop.png
+      - name: Crea il reel
+        id: crea
+        run: |
+          python3 social/auto.py | tee /tmp/log.txt
+          echo "giorno=$(python3 -c "import json;print(json.load(open('social/stato.json')).get('ultimoGiorno',''))")" >> "$GITHUB_OUTPUT"
+      - name: Metti online video e copertina
+        run: |
+          git config user.name "Pop Stop social"
+          git config user.email "actions@users.noreply.github.com"
+          git add social/media social/stato.json
+          if git diff --cached --quiet; then echo "Niente di nuovo"; exit 0; fi
+          git commit -m "Reel automatico ${{ steps.crea.outputs.giorno }}"
+          git pull --rebase -q && git push -q
+      - name: Programma su Metricool
+        if: steps.crea.outputs.giorno != ''
+        run: |
+          python3 social/pubblica.py "${{ steps.crea.outputs.giorno }}"
+          git add social/media || true
+          if ! git diff --cached --quiet; then git commit -m "Reel automatico programmato" && git pull --rebase -q && git push -q; fi
