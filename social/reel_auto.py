@@ -163,6 +163,10 @@ class Scena:
         self.closed = eng.title_box([('tutto chiuso.', 78, WHITE)], fillc=(40, 40, 60))
         self.open = eng.title_box([('tranne uno.', 92, YEL)])
         self.glow = eng.glow_sprite(260, (255, 220, 90))
+        sd = SD(200, 200, 3)
+        sd.ell((20, 20, 180, 180), fill=(255, 236, 160, 255))
+        sd.ell((70, 50, 105, 85), fill=(240, 214, 130, 255)); sd.ell((115, 110, 150, 145), fill=(240, 214, 130, 255))
+        self.moon = sd.sprite()
         self.best = pill_sprite('IL PIÙ PRESO!', YEL, NAVY, 52)
         rng = random.Random(11)
         self.conf = [(rng.uniform(-1, 1), rng.uniform(-1.4, -0.4), rng.choice([YEL, TURQ_L, WHITE, ROSSO]), rng.uniform(6, 12)) for _ in range(70)]
@@ -176,7 +180,7 @@ class Scena:
         blit(fr, self.pop, x, y - hop, s, rot=math.sin(t * 4) * 4, sy=s * sq)
 
     def draw_title(self, fr, t, y=300):
-        k = back(t / 0.5)
+        k = back((t + 0.2) / 0.5)
         if t > self.T_END - 0.3:
             k *= 1 - ease((t - (self.T_END - 0.3)) / 0.3)
         blit(fr, self.title, W / 2, y + math.sin(t * 3) * 6, max(0.001, 1.2 * k))
@@ -242,21 +246,24 @@ class Scena:
             blit(fr, tag, cx, cy - 165, max(0.001, back((u - 0.3) / 0.3) * out), rot=-6)
 
     def night(self, fr, t):
-        if 1.6 <= t < 5.0:
-            blit(fr, self.closed, W / 2, 620, back((t - 1.6) / 0.4))
-        if t >= 4.6:
-            k = ease((t - 4.6) / 0.5)
+        # luna con alone, presente dal primo fotogramma
+        blit_add(fr, self.glow, 860, 560, 0.9, a=0.35)
+        blit(fr, self.moon, 860, 560, 1 + 0.02 * math.sin(t * 2))
+        if 1.0 <= t < 4.6:
+            blit(fr, self.closed, W / 2, 760, back((t - 1.0) / 0.4))
+        if 4.6 <= t < self.T_END:
+            k = ease((t - 4.6) / 0.5) * (1 - ease((t - self.T_END + 0.3) / 0.3))
             blit_add(fr, self.glow, W / 2, 1000, 2.2 * k, a=0.55 * k)
-            blit(fr, self.open, W / 2, 620, back((t - 4.6) / 0.4))
+            blit(fr, self.open, W / 2, 760, max(0.001, back((t - 4.6) / 0.4) * (1 - ease((t - self.T_END + 0.3) / 0.3))))
         for i in range(len(self.prod)):
-            a = 6.0 + i * 0.5
+            a = 5.6 + i * 0.45
             if t < a:
                 continue
             u = t - a
             out = 1 - ease((t - self.T_END + 0.25) / 0.3)
-            x = 170 + i * 247
-            y = lerp(1600, 1050, ease(u / 0.5)) + math.sin(t * 3 + i) * 10
-            blit(fr, self.cards[i], x, y, 0.44 * out + 0.001)
+            x = 260 + (i % 2) * 360
+            y = lerp(1900, 1080 + (i // 2) * 340, ease(u / 0.5)) + math.sin(t * 3 + i) * 10
+            blit(fr, self.cards[i], x, y, 0.52 * out + 0.001, rot=math.sin(t * 2 + i) * 3)
 
     def frame(self, i):
         t = i / FPS

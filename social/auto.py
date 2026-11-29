@@ -137,6 +137,8 @@ def main():
             mappa[n] = dst + '.png'
         except Exception as e:
             print('immagine non scaricata per', n, e)
+    if f in ('notte', 'ricarica', 'ultimi'):   # prima i prodotti con la foto
+        prod = sorted(prod, key=lambda n: n not in mappa)
     json.dump({'prodotti': prod, 'immagini': mappa}, open(os.path.join(work, 'dati.json'), 'w'))
     subprocess.check_call([sys.executable, os.path.join(HERE, 'reel_auto.py'), f, os.path.join(work, 'dati.json'), work])
     subprocess.check_call([sys.executable, os.path.join(HERE, 'audio_auto.py'), f, os.path.join(work, 'audio.wav')])
