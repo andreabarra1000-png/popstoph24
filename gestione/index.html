@@ -432,7 +432,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 10px calc(10px +
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={ean:{},fLock:{},catMode:'p',scanOn:false,pendCode:null,wiList:[],forza:{},mac:null,dep:{},loc:'all',flt:'all',rett:{},del:{perc:30,fisso:10},pm:{},sortM:'m_a',conf:{},noConf:{},sortR:'urg',costi:null,stock:null,sales:null,carichi:[],modeR:'rep',prev:{giorni:5,cop:14},slotHist:{},capSet:{},cstor:{},allVado:null,rincari:[],alSeen:{},cfix:{},ideeTab:'plan',gq:{},goff:{},ordinati:{},ordDoc:{},ordLock:{},inc:[],qta:{},qLock:{},soglia:2,target:8,cat:'all',db:null,cWhere:null,cProd:null};
+const S={ean:{},fLock:{},catMode:'p',scanOn:false,pendCode:null,wiList:[],forza:{},mac:null,dep:{},loc:'all',flt:'all',rett:{},del:{perc:30,fisso:10},pm:{},sortM:'m_a',conf:{},noConf:{},sortR:'urg',costi:null,stock:null,sales:null,carichi:[],modeR:'rep',prev:{giorni:5,cop:14},slotHist:{},capSet:{},cstor:{},allVado:null,rincari:[],alSeen:{},cfix:{},ideeTab:'cons',gq:{},goff:{},ordinati:{},ordDoc:{},ordLock:{},inc:[],qta:{},qLock:{},soglia:2,target:8,cat:'all',db:null,cWhere:null,cProd:null};
 
 // ---------- logo (ridisegnato in vettoriale) ----------
 $('#logo').innerHTML=`<defs><radialGradient id="lg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2d6670"/><stop offset="1" stop-color="#16323a"/></radialGradient></defs>
@@ -765,8 +765,18 @@ function prezziIdee(){ const out=[];
     if(i.mach.length>1&&!np){ np=Math.max(...i.mach.map(x=>x.p)); why='prezzi diversi tra le macchine: allinea'; }
     if(np&&np>p+0.001){ const gain=Math.round(v*30*(np-p)/k); out.push({i,p,np,why,gain,dp}); } }
   return out.sort((a,b)=>b.gain-a.gain); }
+function renderCons(){ const C=S.cons;
+  if(!C){ $('#idee').innerHTML='<div class="empty"><span class="em">⏳</span>Nessuna analisi ancora</div>'; return; }
+  const az=(C.azioni||[]), fatti=az.filter(a=>a.fatto).length;
+  $('#idee').innerHTML=`<div class="sub">${esc(C.sottotitolo||'')} · aggiornata il ${new Date(C.aggiornato).toLocaleDateString('it-IT')}</div>`
+   +`<div class="card" style="padding:14px"><b style="font-size:17px">${esc(C.titolo)}</b><div style="margin-top:6px">${esc(C.sintesi)}</div></div>`
+   +(C.numeri?.length?`<div class="kp">${C.numeri.map(([b,t])=>`<div><b>${esc(b)}</b><small>${esc(t)}</small></div>`).join('')}</div>`:'')
+   +`<div class="ttl">🔍 Perché <small>dalla più pesante</small></div><div class="card">`+(C.cause||[]).map(c=>`<div class="sug"><div class="t" style="font-weight:800">${c.e} ${esc(c.t)}</div><small style="color:var(--mute);font-weight:700">${esc(c.d)}</small></div>`).join('')+'</div>'
+   +`<div class="ttl">✅ Cosa fare <small>${fatti}/${az.length} fatti · tocca per segnare</small></div><div class="card">`+az.map((a,i)=>`<button class="sug" data-cons="${i}" style="display:block;width:100%;text-align:left;border:0;background:none;${a.fatto?'opacity:.55':''}"><div class="t" style="font-weight:800">${a.fatto?'✅':'⬜'} ${a.e||''} ${esc(a.t)}</div><small style="color:var(--mute);font-weight:700">${esc(a.d)}</small></button>`).join('')+'</div>'
+   +(C.bene?.length?`<div class="ttl">👍 Cosa va bene</div><div class="card">`+C.bene.map(b=>`<div class="sug"><small style="font-weight:700">${esc(b)}</small></div>`).join('')+'</div>':''); }
 function renderIdee(){
-  $('#idee-tabs').innerHTML=[['plan','🧩 Cosa mettere negli scomparti'],['prezzi','🏷️ Prezzi'],['rot','🐢 Prodotti fermi']].map(([k,l])=>`<button class="chip ${S.ideeTab===k?'on':''}" data-itab="${k}">${l}</button>`).join('');
+  $('#idee-tabs').innerHTML=[['cons','📉 Analisi e consigli'],['plan','🧩 Cosa mettere negli scomparti'],['prezzi','🏷️ Prezzi'],['rot','🐢 Prodotti fermi']].map(([k,l])=>`<button class="chip ${S.ideeTab===k?'on':''}" data-itab="${k}">${l}</button>`).join('');
+  if(S.ideeTab==='cons'){ renderCons(); return; }
   if(!S.mac||!S.costi){ $('#idee').innerHTML='<div class="empty"><span class="em">⏳</span>Aspetto i dati…</div>'; return; }
   if(S.ideeTab==='plan'){ const l=planogramma();
     $('#idee').innerHTML=`<div class="sub">Scambi che fanno guadagnare di più con lo stesso spazio. Propongo solo prodotti già stati in quello scomparto (✅) o della stessa misura di quelli che ci sono stati (📐, da provare). Guadagno = vendite al giorno × guadagno a pezzo.</div><div class="card">`+(l.length?l.map(o=>`<div class="sug"><div class="t" style="font-weight:800">${MEMO[o.x.m]} ${o.x.m} · scomparto ${o.x.s}</div>
@@ -872,6 +882,7 @@ function renderToday(){ const e=$('#today'); if(!e) return; const avg=avgDay(), 
 
 function renderS2(){ const box=$('#s2'); if(!box) return; if(!S.sales){ box.innerHTML=''; return; }
   const avg=avgDay(), ds=days(), er=econRows(), ins=[];
+  if(S.cons){ const da=(S.cons.azioni||[]).filter(a=>!a.fatto).length; ins.push(['📉',S.cons.titolo,(S.cons.breve||'')+(da?' · '+da+' consigli da fare':' · consigli tutti fatti'),'data-idee="cons"']); }
   const lost=S.mac?lostDay():0; if(lost>=1) ins.push(['🔥','Stai perdendo circa '+eur0(lost)+' al giorno','Prodotti che vendono sono finiti in tutte le macchine (≈ '+eur0(lost*30)+' al mese). Tocca per preparare il giro di ricarica.','data-go="giro"']);
   const pp=er.filter(r=>r.profit!=null&&r.profit>0).sort((a,b)=>b.profit-a.profit), tp=pp.reduce((a,r)=>a+r.profit,0);
   if(pp.length>5){ let c=0,k=0; for(const r of pp){ c+=r.profit; k++; if(c>=tp*.8) break; } ins.push(['🎯',k+' prodotti fanno l\'80% del guadagno','Su '+pp.length+' che vendi. Non devono mai restare vuoti: tocca per vederli.','data-sd="pareto"']); }
@@ -1064,6 +1075,7 @@ document.addEventListener('click',e=>{
   const cs=t.closest('[data-capsave]'); if(cs){ const k=cs.dataset.capsave, v=+document.querySelector(`[data-capi="${k}"]`).value; if(v>0){ S.capSet[k]=Math.min(99,Math.round(v)); delete S.gq[k]; S.capEdit=null; renderGiro(); saveQ('settings/capienza',()=>({items:S.capSet}),'📏 Capienza salvata'); } return; }
   if(t.closest('#giro-fine')){ giroFine(); return; }
   const al=t.closest('[data-alok]'); if(al){ S.alSeen[al.dataset.alok]=new Date().toISOString(); renderAl(); saveQ('settings/allarmiVisti',()=>({items:S.alSeen})); return; }
+  const cb=t.closest('[data-cons]'); if(cb&&S.cons){ const a=S.cons.azioni[+cb.dataset.cons]; a.fatto=!a.fatto; a.quando=a.fatto?new Date().toISOString():null; renderIdee(); renderS2(); saveQ('consigli/current',()=>S.cons,a.fatto?'✅ Segnato come fatto':'↩️ Da fare'); return; }
   const it=t.closest('[data-itab]'); if(it){ S.ideeTab=it.dataset.itab; renderIdee(); return; }
   const rs=t.closest('[data-rsort]'); if(rs){ S.sortR=rs.dataset.rsort; renderR(); return; }
   const ms=t.closest('[data-msort]'); if(ms){ S.sortM=ms.dataset.msort; renderM(); return; }
@@ -1139,6 +1151,7 @@ $('#c-save').onclick=async()=>{
   sub('settings/capienza',v=>{ if(Date.now()-(W['settings/capienza']||0)<4000) return; S.capSet=(v&&v.items)||{}; renderGiro(); });
   sub('costi/storico',v=>{ S.cstor=(v&&v.items)||{}; renderR(); });
   sub('allarmi/vado',v=>{ S.allVado=v; renderAl(); });
+  sub('consigli/current',v=>{ if(Date.now()-(W['consigli/current']||0)<4000) return; S.cons=v&&v.titolo?v:null; renderS2(); renderIdee(); });
   sub('costi/rincari',v=>{ S.rincari=(v&&v.items)||[]; renderAl(); });
   sub('settings/allarmiVisti',v=>{ if(Date.now()-(W['settings/allarmiVisti']||0)<4000) return; S.alSeen=(v&&v.items)||{}; renderAl(); });
   sub('settings/costiFissi',v=>{ if(Date.now()-(W['settings/costiFissi']||0)<4000) return; S.cfix=v||{}; renderCE(); renderS2(); });
