@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /scripts/
+Disallow: /gestione/
 Sitemap: https://popstoph24.it/sitemap.xml

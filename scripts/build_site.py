@@ -1314,7 +1314,7 @@ def tecnici():
     urls = "".join(f"  <url><loc>{BASE}{p}</loc><lastmod>{OGGI}</lastmod></url>\n" for p in pages)
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
     write("sw.js", "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><meta charset=utf-8><meta name=viewport content=\\'width=device-width\\'><body style=\\'background:#061219;color:#fff;font-family:sans-serif;text-align:center;padding:40px\\'><h1>Pop Stop h24</h1><p>Sei offline. Riprova appena torna la connessione.</p>',{headers:{'Content-Type':'text/html; charset=utf-8'}})))}});\n")
-    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /scripts/\nSitemap: {BASE}sitemap.xml\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /scripts/\nDisallow: /gestione/\nSitemap: {BASE}sitemap.xml\n")
     write("manifest.webmanifest", json.dumps({"name": "Pop Stop h24 Casavatore", "short_name": "Pop Stop", "id": "./", "start_url": "./?app=1", "scope": "./", "display": "standalone", "display_override": ["fullscreen", "standalone"], "orientation": "any",
         "description": "Distributori automatici aperti 24 ore su 24 a Casavatore: prodotti, consegna a domicilio e i giochi di POP.",
         "background_color": "#061219", "theme_color": "#061219", "lang": "it",
