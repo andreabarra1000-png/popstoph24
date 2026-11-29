@@ -22,7 +22,10 @@
 #psfat{position:fixed;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
 #psfat i{position:absolute;top:-4px;right:-4px;background:#e5484d;color:#fff;font-style:normal;font-size:11px;font-weight:800;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 4px}
 #psdlg .f{border:1px solid #e3eef0;border-radius:14px;padding:10px;margin:8px 0}#psdlg .f .r{border:0;padding:4px 0}
-#psdlg .f input[type=number]{flex:0 0 74px}`;
+#psdlg .f input[type=number]{flex:0 0 74px}
+#pscor{position:fixed;right:12px;bottom:calc(196px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
+#psdlg table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}#psdlg td,#psdlg th{padding:6px 4px;border-bottom:1px solid #eef4f5;text-align:right}#psdlg td:first-child,#psdlg th:first-child{text-align:left}
+#psdlg .tot{font-size:22px;font-weight:800;color:#0b3d45}#psdlg .mac{border:1px solid #e3eef0;border-radius:14px;padding:10px 12px;margin:10px 0}`;
   function stile(){ if(document.getElementById('pscss')) return; const s=document.createElement('style'); s.id='pscss'; s.textContent=css; document.head.appendChild(s); }
 
   async function carica(){
@@ -166,6 +169,48 @@
       catch(err){ msg('Errore: '+(err.message||err)); } };
   }
 
+  // 🧮 corrispettivi: incasso per macchina dal giorno dopo l'ultimo invio, diviso per IVA
+  const eu=n=>'€ '+Number(n||0).toFixed(2).replace('.',',');
+  const gg=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+  const oggiR=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(new Date());
+  const dopo=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10);};
+  async function corrispettivi(){
+    stile(); const d=document.createElement('div'); d.id='psdlg';
+    const st=(await leggi('corrispettivi/stato'))||{ultimoInvio:null,invii:[]};
+    const da=st.ultimoInvio?dopo(st.ultimoInvio):'2026-09-01', a=oggiR();
+    const {data:righe}=await sb.from('docs').select('path,data').eq('coll','corrispettivi').gte('path','corrispettivi/g-'+da).lte('path','corrispettivi/g-'+a).order('path');
+    const POS={TCN41:'1ª da sinistra',TCN42:'2ª da sinistra',TCN43:'2ª da destra',TCN44:'1ª da destra'};
+    const M={}; let agg=''; const giorni=[];
+    for(const r of righe||[]){ if(!/^corrispettivi\/g-/.test(r.path)) continue; const g=r.path.slice(16); let t=0;
+      for(const [m,v] of Object.entries(r.data.macchine||{})){ const x=M[m]=M[m]||{euro:0,pezzi:0,iva:{}}; x.euro+=v.euro; x.pezzi+=v.pezzi; t+=v.euro; for(const [al,e] of Object.entries(v.iva||{})) x.iva[al]=(x.iva[al]||0)+e; }
+      giorni.push([g,t]); if(r.data.aggiornato>agg) agg=r.data.aggiornato; }
+    const tot=Object.values(M).reduce((s,x)=>s+x.euro,0);
+    const scorp=(lordo,al)=>{const imp=lordo/(1+al/100);return [imp,lordo-imp];};
+    const scad=st.ultimoInvio?(()=>{const x=new Date(st.ultimoInvio+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+60);return x.toISOString().slice(0,10);})():null;
+    const giorniMancanti=scad?Math.round((new Date(scad)-new Date(a))/864e5):null;
+    d.innerHTML=`<div class="b"><h2>🧮 Corrispettivi</h2>
+      <small>Ultimo invio all'Agenzia: <b>${st.ultimoInvio?gg(st.ultimoInvio):'—'}</b>${scad?` · prossimo invio entro il <b>${gg(scad)}</b> (${giorniMancanti} giorni)`:''}</small>
+      <p style="font-size:13px;color:#456;margin:8px 0">Periodo da inviare: <b>dal ${gg(da)} a oggi ${gg(a)}</b>. Incassi delle macchine da Vado (IVA inclusa, senza delivery, senza vendite non erogate o rimborsate)${agg?', aggiornati alle '+new Date(agg).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):''}. Confrontali con la lettura di Vendinguard: fa fede la macchina.</p>
+      <div class="tot">Totale ${eu(tot)}</div>
+      ${['TCN41','TCN42','TCN43','TCN44'].map(m=>{const x=M[m]||{euro:0,pezzi:0,iva:{}};const al=Object.keys(x.iva).sort();
+        return `<div class="mac"><b>${m}</b> <small>${POS[m]}</small><div class="tot" style="font-size:18px">${eu(x.euro)} <small>(${x.pezzi} vendite)</small></div>
+        <table><tr><th>IVA</th><th>Lordo</th><th>Imponibile</th><th>Imposta</th></tr>${al.map(k=>{const [i,t]=scorp(x.iva[k],+k);return `<tr><td>${k}%</td><td>${eu(x.iva[k])}</td><td>${eu(i)}</td><td>${eu(t)}</td></tr>`;}).join('')||'<tr><td colspan="4">nessuna vendita</td></tr>'}</table></div>`;}).join('')}
+      <details><summary style="cursor:pointer;font-size:14px;color:#0b3d45">Incasso giorno per giorno</summary><table>${giorni.map(([g,t])=>`<tr><td>${gg(g)}</td><td>${eu(t)}</td></tr>`).join('')}</table></details>
+      <h3>Quando hai fatto l'invio con Vendinguard</h3>
+      <div class="r"><span>Data dell'invio</span><input id="psdinv" type="date" value="${a}" style="flex:0 0 auto"></div>
+      <div class="r"><span><small>Il prossimo periodo partirà dal giorno dopo questa data.</small></span><button id="psinv">Segna come inviato</button></div>
+      ${(st.invii||[]).length?`<h3>Invii registrati</h3>${st.invii.slice().reverse().map(x=>`<div class="r"><span>${gg(x.data)}${x.totale!=null?' · '+eu(x.totale):''}<br><small>${x.nota||''}</small></span></div>`).join('')}`:''}
+      <p id="psmsg"></p><div class="r"><span></span><button class="x" id="psch">Chiudi</button></div></div>`;
+    document.body.appendChild(d);
+    d.onclick=e=>{ if(e.target===d) d.remove(); };
+    d.querySelector('#psch').onclick=()=>d.remove();
+    d.querySelector('#psinv').onclick=async()=>{ const dt=d.querySelector('#psdinv').value; if(!dt) return;
+      if(!confirm('Segnare come inviati i corrispettivi fino al '+gg(dt)+'?')) return;
+      const nuovo={...st,ultimoInvio:dt,invii:[...(st.invii||[]),{data:dt,da,totale:Math.round(tot*100)/100,perMacchina:Object.fromEntries(Object.entries(M).map(([m,x])=>[m,Math.round(x.euro*100)/100])),nota:'segnato da '+(utente.email||'')}]};
+      const {error}=await sb.from('docs').upsert({path:'corrispettivi/stato',data:nuovo}); if(error){ d.querySelector('#psmsg').textContent='Non salvato: '+error.message; return; }
+      d.remove(); corrispettivi(); };
+  }
+
   window.claude=window.claude||{};
   window.claude.use=async function(k){
     if(k!=='db') return null; // il riconoscimento da foto funzionava solo dentro Claude
@@ -176,7 +221,8 @@
       utente=session&&session.user?session.user:await login();
       if(!(await profilo())) return null;
       if(ruolo==='admin'){ stile(); const b=document.createElement('button'); b.id='psadm'; b.title='Collaboratori e dati'; b.textContent='👥'; b.onclick=pannello; document.body.appendChild(b);
-        const f=document.createElement('button'); f.id='psfat'; f.title='Fatture da abbinare'; f.textContent='🧾'; f.onclick=fatture; document.body.appendChild(f); contaFatture(); }
+        const f=document.createElement('button'); f.id='psfat'; f.title='Fatture da abbinare'; f.textContent='🧾'; f.onclick=fatture; document.body.appendChild(f); contaFatture();
+        const c=document.createElement('button'); c.id='pscor'; c.title='Corrispettivi'; c.textContent='🧮'; c.onclick=corrispettivi; document.body.appendChild(c); }
       return creaDb();
     })();
     return pronto;
