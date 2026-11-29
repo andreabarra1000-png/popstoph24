@@ -20,5 +20,6 @@
  "video": "https://popstoph24.it/social/media/2026-12-03.mp4",
  "copertina": "https://popstoph24.it/social/media/2026-12-03.jpg",
  "attivo": false,
- "programmato": false
+ "programmato": false,
+ "avvisato": true
 }
