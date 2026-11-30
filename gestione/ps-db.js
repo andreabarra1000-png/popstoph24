@@ -25,6 +25,12 @@
 #psdlg .f input[type=number]{flex:0 0 74px}
 #pscor{position:fixed;right:12px;bottom:calc(196px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
 #psdlg table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}#psdlg td,#psdlg th{padding:6px 4px;border-bottom:1px solid #eef4f5;text-align:right}#psdlg td:first-child,#psdlg th:first-child{text-align:left}
+#psspe{position:fixed;right:12px;bottom:calc(252px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
+#psdlg.reg .b{max-width:820px;max-height:94vh}
+#psdlg .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#psdlg .kpi div{background:#f2f8f9;border-radius:14px;padding:10px;text-align:center}#psdlg .kpi b{display:block;font-size:19px;color:#0b3d45}#psdlg .kpi small{font-size:12px}
+#psdlg .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#psdlg .tabs button{background:#eef4f5;color:#0b3d45;font-size:13px;padding:8px 10px}#psdlg .tabs button.on{background:#0b3d45;color:#fff}
+#psdlg .sp{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #eef4f5;font-size:13px;flex-wrap:wrap}#psdlg .sp>span{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}#psdlg .sp select{font-size:12px;padding:6px;border-radius:10px}
+#psdlg .neg{color:#b3261e}#psdlg .pos{color:#127a4b}#psdlg .scroll{overflow-x:auto}
 #psdlg .tot{font-size:22px;font-weight:800;color:#0b3d45}#psdlg .mac{border:1px solid #e3eef0;border-radius:14px;padding:10px 12px;margin:10px 0}`;
   function stile(){ if(document.getElementById('pscss')) return; const s=document.createElement('style'); s.id='pscss'; s.textContent=css; document.head.appendChild(s); }
 
@@ -218,6 +224,99 @@
       d.remove(); corrispettivi(); };
   }
 
+  // 📒 registro spese e incassi (solo Andrea): fatture passive da Fatture in Cloud + spese a mano + incassi Vado
+  const ATT={h24:'🏪 Pop Stop h24',vecchio:'🏬 Negozio precedente',altro:'📦 Altre attività Enjoy Market',da:'❓ Da assegnare'};
+  const CAT={merce:'🛒 Merce',macchine:'🎰 Macchine e Vado',affitto:'🏠 Affitto',utenze:'💡 Luce e utenze',telefono:'📶 Telefono e internet',vigilanza:'🚨 Vigilanza e allarme',pulizie:'🧹 Pulizie',assicurazione:'🛡️ Assicurazione',commercialista:'📑 Commercialista e consulenze',allestimento:'🔨 Lavori e allestimento',pubblicita:'📣 Pubblicità e grafica',software:'💻 Software',auto:'🚗 Auto e trasporti',tasse:'🏛️ Tasse e contributi',altro:'🧾 Altro'};
+  const APERTURA='2026-09-10';
+  function attAuto(x,rg){
+    const a=(rg.doc||{})[x.id]; if(a&&a.att) return a.att;
+    const f=(rg.fornitori||{})[x.forn]; if(f) return f;
+    if(/h\s?24|pop\s?stop/i.test(x.descr||'')) return 'h24';
+    const fissi=['merce','macchine','utenze','vigilanza','pulizie','affitto','telefono'];
+    if(x.data>='2026-09-01'&&fissi.includes(x.cat)) return 'h24';
+    if(x.data>='2025-11-01'&&x.data<'2026-09-01'&&['merce','macchine'].includes(x.cat)) return 'vecchio';
+    return 'da';
+  }
+  const mese=d=>d.slice(0,7), MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  const nomeMese=m=>MESI[+m.slice(5,7)-1]+' '+m.slice(0,4);
+  async function registro(stato){
+    stato=stato||{att:'h24',vista:'mesi',cat:'',q:''};
+    stile(); document.getElementById('psdlg')?.remove(); const d=document.createElement('div'); d.id='psdlg'; d.className='reg';
+    d.innerHTML='<div class="b"><h2>📒 Spese e incassi</h2><p>Carico…</p></div>'; document.body.appendChild(d);
+    const [fic,rg0,man0]=await Promise.all(['spese/fic','spese/assegna','spese/manuali'].map(leggi));
+    const rg=rg0||{doc:{},fornitori:{}}; rg.doc=rg.doc||{}; rg.fornitori=rg.fornitori||{};
+    const man=man0||{items:[]};
+    let cor=[]; for(let da=0;;da+=1000){ const {data}=await sb.from('docs').select('path,data').eq('coll','corrispettivi').range(da,da+999); cor=cor.concat(data||[]); if(!data||data.length<1000) break; }
+    // incassi per mese e attività
+    const inc={}; const add=(att,m,k,e)=>{ const x=((inc[att]=inc[att]||{})[m]=inc[att][m]||{mac:0,del:0}); x[k]+=e; };
+    for(const r of cor){ const g=r.path.match(/^corrispettivi\/([gd])-(\d{4}-\d{2}-\d{2})$/); if(!g) continue; const giorno=g[2], att=giorno>=APERTURA?'h24':'vecchio';
+      if(g[1]==='g') for(const v of Object.values(r.data.macchine||{})) add(att,mese(giorno),'mac',Number(v.euro||0));
+      else for(const v of Object.values(r.data.piattaforme||{})) add(att,mese(giorno),'del',Number(v.euro||0)); }
+    // spese
+    const tutte=[...((fic&&fic.items)||[]).map(x=>({...x,fonte:'fic'})), ...(man.items||[]).map(x=>({...x,fonte:'man'}))].map(x=>{
+      const a=rg.doc[x.id]||{}; return {...x,cat:a.cat||x.cat||'altro',att:x.fonte==='man'?(x.att||'h24'):attAuto(x,rg)}; });
+    const vis=x=>stato.att==='tutte'||x.att===stato.att;
+    const sp=tutte.filter(vis);
+    const daAss=tutte.filter(x=>x.att==='da');
+    const attInc=stato.att==='tutte'?['h24','vecchio']:[stato.att];
+    const mesi=new Set(); sp.forEach(x=>mesi.add(mese(x.data))); attInc.forEach(a=>Object.keys(inc[a]||{}).forEach(m=>mesi.add(m)));
+    const righeM=[...mesi].sort().reverse().map(m=>{ let mac=0,del=0; attInc.forEach(a=>{const x=(inc[a]||{})[m]; if(x){mac+=x.mac;del+=x.del;}});
+      const s=sp.filter(x=>mese(x.data)===m).reduce((t,x)=>t+Number(x.lordo||0),0); return {m,mac,del,s,saldo:mac+del-s}; });
+    const T=righeM.reduce((t,r)=>({mac:t.mac+r.mac,del:t.del+r.del,s:t.s+r.s}),{mac:0,del:0,s:0});
+    const perCat={}; sp.forEach(x=>perCat[x.cat]=(perCat[x.cat]||0)+Number(x.lordo||0));
+    const daPagare=sp.filter(x=>x.pagato===false).sort((a,b)=>((a.scad||[]).find(z=>z.s!=='paid')?.d||a.data)<((b.scad||[]).find(z=>z.s!=='paid')?.d||b.data)?-1:1);
+    const cls=n=>n<0?'neg':'pos';
+    const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
+    const riga=x=>{ const sc=(x.scad||[]).find(z=>z.s!=='paid');
+      return `<div class="sp" data-id="${esc(x.id)}" data-f="${x.fonte}"><span><b>${esc(x.forn||x.descr||'—')}</b> · ${gg(x.data)}${x.num?' · n. '+esc(x.num):''}<br><small>${esc(x.descr||'')}${x.fonte==='man'?' · ✍️ inserita a mano'+(x.metodo?' ('+esc(x.metodo)+')':''):''}${x.pagato===false?` · <b class="neg">⏳ da pagare${sc&&sc.d?' entro '+gg(sc.d):''}</b>`:x.pagato?' · ✅ pagata':''}</small></span>
+        <b class="${x.lordo<0?'pos':''}">${eu(x.lordo)}</b><select data-c>${opt(CAT,x.cat)}</select><select data-a>${opt(x.fonte==='man'?{h24:ATT.h24,vecchio:ATT.vecchio,altro:ATT.altro}:ATT,x.att)}</select>${x.fonte==='man'?'<button class="x" data-del>🗑️</button>':''}</div>`; };
+    let lista=sp;
+    if(stato.vista==='daass') lista=daAss;
+    if(stato.vista==='pagare') lista=daPagare;
+    if(stato.cat) lista=lista.filter(x=>x.cat===stato.cat);
+    if(stato.q){ const q=stato.q.toLowerCase(); lista=lista.filter(x=>`${x.forn} ${x.descr} ${x.num}`.toLowerCase().includes(q)); }
+    const corpoVista=stato.vista==='mesi'?`<div class="scroll"><table><tr><th>Mese</th><th>Macchine</th><th>Delivery</th><th>Spese</th><th>Saldo</th></tr>${righeM.map(r=>`<tr><td>${nomeMese(r.m)}</td><td>${eu(r.mac)}</td><td>${eu(r.del)}</td><td>${eu(r.s)}</td><td class="${cls(r.saldo)}"><b>${eu(r.saldo)}</b></td></tr>`).join('')}
+        <tr><th>Totale</th><th>${eu(T.mac)}</th><th>${eu(T.del)}</th><th>${eu(T.s)}</th><th class="${cls(T.mac+T.del-T.s)}">${eu(T.mac+T.del-T.s)}</th></tr></table></div>
+        <h3>Spese per tipo</h3><table>${Object.entries(perCat).sort((a,b)=>b[1]-a[1]).map(([c,e])=>`<tr><td><a href="#" data-vc="${c}">${CAT[c]||c}</a></td><td>${eu(e)}</td></tr>`).join('')}</table>`
+      :`<div class="r"><input id="psq" placeholder="cerca fornitore o descrizione" value="${esc(stato.q)}"><select id="pscat"><option value="">Tutti i tipi</option>${opt(CAT,stato.cat)}</select></div>
+        <small>${lista.length} spese · ${eu(lista.reduce((t,x)=>t+Number(x.lordo||0),0))}</small>${lista.slice(0,300).map(riga).join('')||'<p>Niente qui.</p>'}${lista.length>300?'<p><small>Mostro le prime 300: usa la ricerca.</small></p>':''}`;
+    d.innerHTML=`<div class="b"><h2>📒 Spese e incassi</h2>
+      <small>Fatture da Fatture in Cloud aggiornate ${fic&&fic.aggiornato?new Date(fic.aggiornato).toLocaleString('it-IT'):'—'} · incassi da Vado · importi IVA inclusa</small>
+      <div class="tabs">${Object.entries({h24:ATT.h24,vecchio:ATT.vecchio,altro:ATT.altro,tutte:'🏢 Tutto'}).map(([k,t])=>`<button data-att="${k}" class="${stato.att===k?'on':''}">${t}</button>`).join('')}</div>
+      <div class="kpi"><div><small>Incassi</small><b>${eu(T.mac+T.del)}</b><small>macchine ${eu(T.mac)} · delivery ${eu(T.del)}</small></div><div><small>Spese</small><b>${eu(T.s)}</b><small>${sp.length} documenti</small></div><div><small>Saldo</small><b class="${cls(T.mac+T.del-T.s)}">${eu(T.mac+T.del-T.s)}</b><small>da ${righeM.length?nomeMese(righeM.at(-1).m):'—'}</small></div></div>
+      ${daAss.length?`<p style="font-size:13px;background:#fff6e0;border-radius:12px;padding:8px 10px">❓ <b>${daAss.length} spese</b> (${eu(daAss.reduce((t,x)=>t+Number(x.lordo||0),0))}) non so ancora di quale attività sono: <a href="#" data-v="daass">assegnale</a>. Se scegli l'attività per una fattura puoi applicarla a tutte quelle dello stesso fornitore.</p>`:''}
+      <div class="tabs">${Object.entries({mesi:'📅 Mese per mese',lista:'🧾 Tutte le spese',pagare:'⏳ Da pagare ('+daPagare.length+')',daass:'❓ Da assegnare ('+daAss.length+')'}).map(([k,t])=>`<button data-v="${k}" class="${stato.vista===k?'on':''}">${t}</button>`).join('')}</div>
+      ${corpoVista}
+      <h3>➕ Aggiungi una spesa senza fattura</h3>
+      <div class="r"><input id="psmd" type="date" value="${oggiR()}" style="flex:0 0 auto"><input id="psmi" type="number" step="0.01" min="0" placeholder="€ totale" style="flex:0 0 100px"></div>
+      <div class="r"><input id="psmt" placeholder="cosa (es. scontrino ferramenta)"><select id="psmc">${opt(CAT,'altro')}</select></div>
+      <div class="r"><select id="psmp"><option>contanti</option><option>carta</option><option>bonifico</option></select><select id="psma">${opt({h24:ATT.h24,vecchio:ATT.vecchio,altro:ATT.altro},stato.att==='tutte'||stato.att==='da'?'h24':stato.att)}</select><button id="psmadd">Aggiungi</button></div>
+      <p id="psmsg"></p><div class="r"><span><small>Le fatture arrivano da sole da Fatture in Cloud due volte al giorno.</small></span><button class="x" id="psch">Chiudi</button></div></div>`;
+    const msg=t=>d.querySelector('#psmsg').textContent=t;
+    const salvaRg=async()=>{ const {error}=await sb.from('docs').upsert({path:'spese/assegna',data:rg}); if(error) msg('Non salvato: '+error.message); return !error; };
+    const salvaMan=async()=>{ const {error}=await sb.from('docs').upsert({path:'spese/manuali',data:man}); if(error) msg('Non salvato: '+error.message); return !error; };
+    d.onclick=e=>{ if(e.target===d) d.remove(); };
+    d.querySelector('#psch').onclick=()=>d.remove();
+    d.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>registro({...stato,att:b.dataset.att}));
+    d.querySelectorAll('[data-v]').forEach(b=>b.onclick=e=>{e.preventDefault(); registro({...stato,vista:b.dataset.v,cat:''});});
+    d.querySelectorAll('[data-vc]').forEach(b=>b.onclick=e=>{e.preventDefault(); registro({...stato,vista:'lista',cat:b.dataset.vc});});
+    const q=d.querySelector('#psq'); if(q) q.onchange=()=>registro({...stato,q:q.value.trim()});
+    const pc=d.querySelector('#pscat'); if(pc) pc.onchange=()=>registro({...stato,cat:pc.value});
+    d.querySelectorAll('.sp').forEach(el=>{ const id=el.dataset.id, x=tutte.find(y=>String(y.id)===id); if(!x) return;
+      el.querySelector('[data-c]').onchange=async e=>{ if(x.fonte==='man'){ const m=man.items.find(y=>String(y.id)===id); m.cat=e.target.value; if(await salvaMan()) msg('Salvato'); return; }
+        rg.doc[id]={...(rg.doc[id]||{}),cat:e.target.value}; if(await salvaRg()) msg('Salvato'); };
+      el.querySelector('[data-a]').onchange=async e=>{ const v=e.target.value;
+        if(x.fonte==='man'){ const m=man.items.find(y=>String(y.id)===id); m.att=v; if(await salvaMan()) registro(stato); return; }
+        const stessi=tutte.filter(y=>y.fonte==='fic'&&y.forn&&y.forn===x.forn).length;
+        if(v!=='da'&&stessi>1&&confirm(`Mettere in «${ATT[v]}» anche tutte le altre ${stessi-1} fatture di ${x.forn}?\n(OK = tutte, Annulla = solo questa)`)) rg.fornitori[x.forn]=v;
+        rg.doc[id]={...(rg.doc[id]||{}),att:v}; if(v==='da') delete rg.doc[id].att; if(await salvaRg()) registro(stato); };
+      const del=el.querySelector('[data-del]'); if(del) del.onclick=async()=>{ if(!confirm('Togliere questa spesa inserita a mano?')) return; man.items=man.items.filter(y=>String(y.id)!==id); if(await salvaMan()) registro(stato); }; });
+    d.querySelector('#psmadd').onclick=async()=>{ const e=Number(d.querySelector('#psmi').value), t=d.querySelector('#psmt').value.trim(), dt=d.querySelector('#psmd').value;
+      if(!(e>0)) return msg('Scrivi l\'importo'); if(!t) return msg('Scrivi cos\'è'); if(!dt) return msg('Scegli la data');
+      man.items=man.items||[]; man.items.push({id:'m'+Date.now(),data:dt,descr:t,forn:'',lordo:Math.round(e*100)/100,cat:d.querySelector('#psmc').value,att:d.querySelector('#psma').value,metodo:d.querySelector('#psmp').value,pagato:true,da:utente.email||''});
+      if(await salvaMan()) registro(stato); };
+  }
+
   window.claude=window.claude||{};
   window.claude.use=async function(k){
     if(k!=='db') return null; // il riconoscimento da foto funzionava solo dentro Claude
@@ -229,7 +328,8 @@
       if(!(await profilo())) return null;
       if(ruolo==='admin'){ stile(); const b=document.createElement('button'); b.id='psadm'; b.title='Collaboratori e dati'; b.textContent='👥'; b.onclick=pannello; document.body.appendChild(b);
         const f=document.createElement('button'); f.id='psfat'; f.title='Fatture da abbinare'; f.textContent='🧾'; f.onclick=fatture; document.body.appendChild(f); contaFatture();
-        const c=document.createElement('button'); c.id='pscor'; c.title='Corrispettivi'; c.textContent='🧮'; c.onclick=corrispettivi; document.body.appendChild(c); }
+        const c=document.createElement('button'); c.id='pscor'; c.title='Corrispettivi'; c.textContent='🧮'; c.onclick=corrispettivi; document.body.appendChild(c);
+        const r=document.createElement('button'); r.id='psspe'; r.title='Spese e incassi'; r.textContent='📒'; r.onclick=()=>registro(); document.body.appendChild(r); }
       return creaDb();
     })();
     return pronto;
