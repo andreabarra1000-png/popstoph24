@@ -481,9 +481,19 @@ const isAdm=()=>document.documentElement.dataset.ruolo==='admin';
 function macExtra(n,m){ if(!S.stock) return 0; const t=new Date(S.stock.updatedAt).getTime();
   return S.carichi.filter(c=>!c.auto && c.prodotto===n && c.macchina===m && new Date(c.ts).getTime()>t).reduce((a,c)=>a+c.qta,0); }
 function extra(n){ return MACS.reduce((a,m)=>a+macExtra(n,m),0); }
+// Deposito. Se il conteggio ha la "foto" delle macchine (dal 04/12/2026), le ricariche si calcolano dai livelli Vado:
+// ricaricato = livello macchine ora − livello al conteggio + venduto nel frattempo (macchina + delivery, che esce dalle macchine).
+// Così non si perdono le ricariche fatte mentre la macchina vende tra due letture di Vado. Conteggi vecchi: regola di prima.
+function vadoLiv(n){ let q=0; if(S.mac) for(const m of MACS) for(const x of (S.mac.macchine?.[m]||[])) if(x.n===n) q+=+x.q||0; return q; }
+function manDopoSync(n,fino){ const t=S.mac?Date.parse(S.mac.updatedAt):0, f=fino?Date.parse(fino):Infinity;
+  return S.carichi.filter(c=>!c.auto && c.prodotto===n && !isDep(c.macchina) && Date.parse(c.ts)>t && Date.parse(c.ts)<=f).reduce((a,c)=>a+c.qta,0); }
+function vendGiorno(n,k){ const v=(S.vend||{})['g-'+k]; return v?(+(v.prodotti||{})[n]||0)+(+(v.delivery||{})[n]||0):0; }
+function vendDal(n,k,base){ let q=vendGiorno(n,k)-(+base||0); for(const key in (S.vend||{})) if(key.startsWith('g-')&&key.slice(2)>k) q+=vendGiorno(n,key.slice(2)); return q; }
+function fotoDep(n){ const k=S.mac?dk(new Date(S.mac.updatedAt)):dk(new Date()); return {liv:vadoLiv(n)+manDopoSync(n), vd:k, vs:vendGiorno(n,k), sync:S.mac?.updatedAt||null}; }
 function depQ(n){ const b=S.dep[n], t=b?Date.parse(b.ts):0;
-  const mv=S.carichi.filter(c=>c.prodotto===n && Date.parse(c.ts)>t);
-  return (b?+b.q:0)+mv.filter(c=>isDep(c.macchina)).reduce((a,c)=>a+c.qta,0)-mv.filter(c=>!isDep(c.macchina)).reduce((a,c)=>a+c.qta,0); }
+  const mv=S.carichi.filter(c=>c.prodotto===n && Date.parse(c.ts)>t), arr=mv.filter(c=>isDep(c.macchina)).reduce((a,c)=>a+c.qta,0);
+  if(b&&b.liv!=null&&S.mac){ const ric=vadoLiv(n)+manDopoSync(n)-b.liv+vendDal(n,b.vd,b.vs); return +b.q+arr-ric; }
+  return (b?+b.q:0)+arr-mv.filter(c=>!isDep(c.macchina)).reduce((a,c)=>a+c.qta,0); }
 function slots(){ const out=[]; if(!S.mac) return out; for(const m of MACS) for(const x of (S.mac.macchine?.[m]||[])) out.push({...x,m}); return out; }
 function perMac(n){ const r={}; for(const x of slots()) if(x.n===n) r[x.m]=(r[x.m]||0)+x.q; for(const m in r) r[m]+=macExtra(n,m); return r; }
 function items(){ return (S.stock?.items||[]).map(i=>{ const qe=i.q+extra(i.n), qd=depQ(i.n); return {...i,qe,qd,qt:qe+qd,c:cat(i.n)}; }); }
@@ -539,7 +549,7 @@ function renderG(){
     let it=it0; if(q) it=it.filter(i=>i.n.toLowerCase().includes(q)); if(S.cat!=='all') it=it.filter(i=>i.c===S.cat);
     it.sort((a,b)=>a.n.localeCompare(b.n)); const counted=Object.keys(S.dep).length;
     $('#cats').innerHTML=catChips(); $('#g-count').textContent=counted?`🏬 ${it.reduce((a,i)=>a+Math.max(0,i.qd),0)} pezzi · ${counted} prodotti contati.`+(isAdm()?' Per correggere, cambia il numero: si salva da solo.':' 🔒 Le giacenze le può correggere solo Andrea.'):(isAdm()?'🏬 Deposito ancora da contare: scrivi quanti pezzi hai di ogni prodotto, si salva da solo.':'🏬 Deposito ancora da contare. 🔒 Le giacenze le può correggere solo Andrea.');
-    $('#g-list').innerHTML='<div class="card">'+it.map(i=>{const b=S.dep[i.n]; return `<div class="row"><div class="av">${emo(i.n)}</div><div class="nm"><div class="t">${esc(i.n)}</div><small>${b?'✔️ contato il '+fmtDate(b.ts):'da contare'} · in macchina ${i.qe}</small></div>
+    $('#g-list').innerHTML='<div class="card">'+it.map(i=>{const b=S.dep[i.n]; return `<div class="row"><div class="av">${emo(i.n)}</div><div class="nm"><div class="t">${esc(i.n)}</div><small>${b?'✔️ contato il '+fmtDate(b.ts):'da contare'} · in macchina ${i.qe}${b&&i.qd<0?` · <b style="color:#b3261e">⚠️ i conti vanno sotto zero (${i.qd}): manca un arrivo di merce o va ricontato</b>`:''}</small></div>
       ${isAdm()?`<div class="step"><button data-dstep="-1" data-n="${esc(i.n)}">−</button><input type="number" min="0" inputmode="numeric" data-dep="${esc(i.n)}" value="${b||i.qd?Math.max(0,i.qd):''}" placeholder="0"><button data-dstep="1" data-n="${esc(i.n)}">+</button></div>`:`<span class="pill ${i.qd>0?'dep':'neu'}">${Math.max(0,i.qd)}<small>deposito</small></span>`}</div>`;}).join('')+'</div>'; return;
   }
   let it=it0;
@@ -1094,7 +1104,7 @@ const W={}, Q={};
 function saveQ(path,getData,okMsg){ W[path]=Date.now(); if(!S.db) return; if(Q[path]){ Q[path].again=true; return; }
   Q[path]={again:false}; const run=()=>S.db.doc(path).set(getData()).then(()=>{ W[path]=Date.now(); if(okMsg) toast(okMsg); },()=>toast('Non salvato, riprova')).then(()=>{ if(Q[path].again){ Q[path].again=false; return run(); } Q[path]=null; });
   run(); }
-function saveDep(n,v){ if(!isAdm()){ toast('🔒 Le giacenze le può correggere solo Andrea'); return; } S.dep[n]={q:Math.max(0,v||0),ts:new Date().toISOString()}; clearTimeout(depT.x);
+function saveDep(n,v){ if(!isAdm()){ toast('🔒 Le giacenze le può correggere solo Andrea'); return; } S.dep[n]={q:Math.max(0,v||0),ts:new Date().toISOString(),...fotoDep(n)}; clearTimeout(depT.x);
   depT.x=setTimeout(()=>{ render(); saveQ('deposito/current',()=>({items:S.dep}),'🏬 Deposito salvato'); },700); }
 $('#g-list').addEventListener('change',e=>{ const n=e.target.dataset.dep; if(n==null||!isAdm()) return; saveDep(n,+e.target.value); });
 $('#r-list').addEventListener('change',e=>{ const n=e.target.dataset.qi; if(n==null) return; setQ(n,+e.target.value||1); });
