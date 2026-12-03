@@ -31,7 +31,8 @@
 #psdlg .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#psdlg .tabs button{background:#eef4f5;color:#0b3d45;font-size:13px;padding:8px 10px}#psdlg .tabs button.on{background:#0b3d45;color:#fff}
 #psdlg .sp{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #eef4f5;font-size:13px;flex-wrap:wrap}#psdlg .sp>span{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}#psdlg .sp select{font-size:12px;padding:6px;border-radius:10px}
 #psdlg .neg{color:#b3261e}#psdlg .pos{color:#127a4b}#psdlg .scroll{overflow-x:auto}
-#psdlg .tot{font-size:22px;font-weight:800;color:#0b3d45}#psdlg .mac{border:1px solid #e3eef0;border-radius:14px;padding:10px 12px;margin:10px 0}`;
+#psdlg .tot{font-size:22px;font-weight:800;color:#0b3d45}
+#pscon{position:fixed;right:12px;bottom:calc(308px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#psdlg .mac{border:1px solid #e3eef0;border-radius:14px;padding:10px 12px;margin:10px 0}`;
   function stile(){ if(document.getElementById('pscss')) return; const s=document.createElement('style'); s.id='pscss'; s.textContent=css; document.head.appendChild(s); }
 
   async function carica(){
@@ -329,7 +330,8 @@
       if(ruolo==='admin'){ stile(); const b=document.createElement('button'); b.id='psadm'; b.title='Collaboratori e dati'; b.textContent='👥'; b.onclick=pannello; document.body.appendChild(b);
         const f=document.createElement('button'); f.id='psfat'; f.title='Fatture da abbinare'; f.textContent='🧾'; f.onclick=fatture; document.body.appendChild(f); contaFatture();
         const c=document.createElement('button'); c.id='pscor'; c.title='Corrispettivi'; c.textContent='🧮'; c.onclick=corrispettivi; document.body.appendChild(c);
-        const r=document.createElement('button'); r.id='psspe'; r.title='Spese e incassi'; r.textContent='📒'; r.onclick=()=>registro(); document.body.appendChild(r); }
+        const r=document.createElement('button'); r.id='psspe'; r.title='Spese e incassi'; r.textContent='📒'; r.onclick=()=>registro(); document.body.appendChild(r);
+        if(!/conti\.html$/.test(location.pathname)){ const k=document.createElement('button'); k.id='pscon'; k.title='Conti H24'; k.textContent='ðŸ’¼'; k.onclick=()=>{ location.href='conti.html'; }; document.body.appendChild(k); } }
       return creaDb();
     })();
     return pronto;
