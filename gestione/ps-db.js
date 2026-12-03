@@ -331,7 +331,7 @@
         const f=document.createElement('button'); f.id='psfat'; f.title='Fatture da abbinare'; f.textContent='🧾'; f.onclick=fatture; document.body.appendChild(f); contaFatture();
         const c=document.createElement('button'); c.id='pscor'; c.title='Corrispettivi'; c.textContent='🧮'; c.onclick=corrispettivi; document.body.appendChild(c);
         const r=document.createElement('button'); r.id='psspe'; r.title='Spese e incassi'; r.textContent='📒'; r.onclick=()=>registro(); document.body.appendChild(r);
-        if(!/conti\.html$/.test(location.pathname)){ const k=document.createElement('button'); k.id='pscon'; k.title='Conti H24'; k.textContent='ðŸ’¼'; k.onclick=()=>{ location.href='conti.html'; }; document.body.appendChild(k); } }
+        if(!/conti\.html$/.test(location.pathname)){ const k=document.createElement('button'); k.id='pscon'; k.title='Conti H24'; k.textContent='\u{1F4BC}'; k.onclick=()=>{ location.href='conti.html'; }; document.body.appendChild(k); } }
       return creaDb();
     })();
     return pronto;
