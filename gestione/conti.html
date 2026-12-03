@@ -6,8 +6,13 @@
 (function(){
   const orig = window.claude.use;
   const ready = orig('db');                       // fa il login con il link via email
+  // Conti: solo l'admin (Andrea). Gli altri vedono un avviso e non leggono i dati.
+  ready.then(db=>{ if(db && document.documentElement.dataset.ruolo!=='admin'){
+    const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b3d45;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;padding:20px';
+    d.innerHTML='<div style="background:#fff;border-radius:22px;padding:26px 22px;max-width:380px;text-align:center"><div style="font-size:44px">🔒</div><h1 style="font-size:22px;color:#0b3d45">Pagina riservata</h1><p style="color:#456">I conti li può vedere solo Andrea.</p><a href="./" style="display:block;padding:14px;border-radius:14px;background:#19b5a8;color:#fff;font-weight:800;text-decoration:none">Torna al gestionale</a></div>';
+    document.body.appendChild(d); } });
   const MAP = {'data.json':'conti/dati','vado.json':'conti/vado'};
-  async function leggi(p){ const db = await ready; if(!db) return null;
+  async function leggi(p){ const db = await ready; if(!db) return null; if(document.documentElement.dataset.ruolo!=='admin') return null;
     const {data,error} = await window.PS_SB.from('docs').select('data').eq('path',p).maybeSingle();
     if(error) throw error; return data ? data.data : null; }
   const of = window.fetch.bind(window);
