@@ -514,21 +514,30 @@ function render(){
   const moneyCols = H.map((h,i)=>isMoney(h)&&tab!=="Parametri"?i:-1).filter(i=>i>=0);
   const dateCols = H.map((h,i)=>/^(Data|Scadenza)$/.test(h)?i:-1).filter(i=>i>=0);
   let rows = S.rows.filter(r => passRow(r));
+  const dcS = dateCol(tab), amtS = H.findIndex(h=>isMoney(h));
+  if(sortCol===null && dcS>=0 && VIEW){
+    rows = rows.slice().sort((a,b)=>{
+      if(VIEW==="old") return String(a[dcS]||"").localeCompare(String(b[dcS]||""));
+      if(VIEW==="big"&&amtS>=0) return (+b[amtS]||0)-(+a[amtS]||0);
+      return String(b[dcS]||"").localeCompare(String(a[dcS]||""));});
+  }
   if(sortCol!==null){
     rows = rows.slice().sort((a,b)=>{const x=a[sortCol],y=b[sortCol];
       if(x==null) return 1; if(y==null) return -1;
       return (typeof x==="number"&&typeof y==="number" ? x-y : String(x).localeCompare(String(y),"it"))*sortDir;});
   }
   let html = sheetFilters();
+  if(dcS>=0) html += `<div class="qb" role="group" aria-label="Ordine">`+[["new","🕒 Ultime prima"],["old","Prime prima"],...(amtS>=0?[["big","💶 Importo più alto"]]:[])].map(([v,l])=>`<button type="button" class="chip" data-a="view" data-v="${v}" aria-pressed="${sortCol===null&&VIEW===v}">${l}</button>`).join("")+`</div>`;
   if(moneyCols.length){
     html += `<div class="sum"${kx({t:tab+": voci mostrate",sheet:tab,f:r=>rows.includes(r)})}><div><b>${rows.length}</b> <span>voci</span></div>` +
       moneyCols.map(i=>`<div><b>${eur.format(rows.reduce((s,r)=>s+(+r[i]||0),0))}</b> <span>${esc(H[i].replace(" (€)",""))}</span></div>`).join("") + `</div>`;
   } else html += `<div class="sum"><div><b>${rows.length}</b> <span>voci</span></div></div>`;
   if(tab==="Spese"){
-    const by = {}; S.rows.filter(r=>passRow(r,true))
-      .forEach(r=>by[r[3]]=(by[r[3]]||0)+r[1]);
-    html += `<div class="chips" role="group" aria-label="Filtra per chi ha pagato">` +
-      Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<button class="chip" aria-pressed="${k===payer}" data-p="${esc(k)}">${esc(k)} · ${num.format(v)}</button>`).join("") + `</div>`;
+    const chipRow=(j,label)=>{ const by={}; S.rows.filter(r=>passRow(r,true,j)).forEach(r=>{const k=r[j]==null||r[j]===""?"":String(r[j]); by[k]=(by[k]||0)+(+r[1]||0);});
+      const cur=SF.col[j]||"";
+      return `<p class="sub" style="margin:10px 0 0">${label} <small>(tocca per filtrare, tocca di nuovo per togliere)</small></p><div class="chips" role="group" aria-label="${label}">` +
+        Object.entries(by).filter(([k])=>k).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<button type="button" class="chip" data-a="pick" data-j="${j}" data-v="${esc(k)}" aria-pressed="${k===cur}">${esc(k)} · ${num.format(v)}</button>`).join("") + `</div>`; };
+    html += chipRow(3,"Pagato da") + chipRow(4,"Categoria");
   }
   if(!rows.length){ out.innerHTML = html + `<div class="tw"><div class="empty">Nessuna voce con questi filtri.</div></div>`; return; }
   html += `<div class="tw"><table><thead><tr>` + H.map((h,i)=>`<th data-c="${i}" title="Ordina">${esc(h)}${sortCol===i?(sortDir>0?" ▲":" ▼"):""}</th>`).join("") + `</tr></thead><tbody>` +
@@ -579,6 +588,7 @@ const e2=v=>num.format(v)+" €";
 const wd=iso=>(new Date(iso+"T12:00:00").getDay()+6)%7;
 
 let SF={from:"",to:"",col:{}};
+let VIEW="new";
 let VF={from:"",to:"",mac:"",pay:"",sort:"v",all:false};
 let MSEL="";
 
@@ -631,11 +641,11 @@ function sheetFilters(){
   const any=SF.from||SF.to||Object.values(SF.col).some(Boolean)||q||payer;
   if(any) h+=`<div class="qb"><button type="button" class="btn ghost" data-a="reset">Azzera filtri</button></div>`;
   return h+`</div>`;}
-function passRow(r,ignorePayer){
+function passRow(r,ignorePayer,ignoreJ){
   const dc=dateCol(tab);
   if(q && !r.some(v=>String(v==null?"":v).toLowerCase().includes(q.toLowerCase())) && !r.some(v=>String(fdate(v)??"").toLowerCase().includes(q.toLowerCase()))) return false;
   if(dc>=0){const d=r[dc]||""; if(SF.from&&d<SF.from) return false; if(SF.to&&d>SF.to) return false;}
-  for(const j in SF.col){const v=SF.col[j]; if(v&&String(r[j]==null?"":r[j])!==v) return false;}
+  for(const j in SF.col){if(ignoreJ!=null&&+j===+ignoreJ) continue; const v=SF.col[j]; if(v&&String(r[j]==null?"":r[j])!==v) return false;}
   if(!ignorePayer&&tab==="Spese"&&payer&&r[3]!==payer) return false;
   return true;}
 
@@ -917,7 +927,9 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]"); if(!b||b.tagName==="INPUT"||b.tagName==="SELECT") return;
   const a=b.dataset.a, v=b.dataset.v;
   if(a==="rng"){const [f,t]=rangeOf(v);setRange(b.dataset.s,f,t);return;}
-  if(a==="reset"){SF={from:"",to:"",col:{}};q="";payer="";render();return;}
+  if(a==="reset"){SF={from:"",to:"",col:{}};q="";payer="";VIEW="new";sortCol=null;render();return;}
+  if(a==="pick"){const j=b.dataset.j; SF.col[j]= SF.col[j]===v ? "" : v; render(); return;}
+  if(a==="view"){VIEW=v; sortCol=null; render(); return;}
   if(a==="vmac"){VF.mac=v;render();return;}
   if(a==="vpay"){VF.pay=v;render();return;}
   if(a==="psort"){VF.sort=v;render();return;}
