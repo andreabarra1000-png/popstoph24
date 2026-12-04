@@ -309,9 +309,24 @@ async function save(){
 const FIX_0412=[["2026-09-09","Seconda spesa Ad hoc",932.43,351.79,"Fattura Multicec 63611/V1 del 09/09 meno reso 580,64 (approvato da Andrea il 04/12)"],["2026-11-20","Spesa Immenso",1271.5,1274.37,"Fattura Colonial Sud 8V00000293 (approvato da Andrea il 04/12). Messaggio: cassa e Andrea; pagata interamente da Andrea Barra (confermato il 02/12)"],["2026-11-09","Spesa Immenso",499,520.59,"Fattura Colonial Sud 8V00000430 (approvato da Andrea il 04/12)"]];
 function applyFix0412(d){ let n=0; for(const [dt,ds,da,a,nt] of FIX_0412){ const r=d.Spese.rows.find(r=>r[0]===dt&&r[2]===ds&&Math.abs(r[1]-da)<0.005); if(r){ r[1]=a; r[5]=nt; n++; } } return n; }
 async function saveWhenReady(){ for(let i=0;i<40&&!ART;i++) await new Promise(r=>setTimeout(r,250)); await save(); }
+/* Aggiornamenti approvati da Andrea il 04/12/2026 (seconda serie). Ognuno si applica una sola volta. */
+function applyFix0412b(d){ let n=0; const S=d.Spese.rows;
+  for(const [dt,ds,a] of [["2026-09-04","Polizza mensile H24",120],["2026-09-05","Materiale pulizia",16.5],["2026-11-21","Acqua",23.6]]){
+    const r=S.find(r=>r[0]===dt&&r[2]===ds&&Math.abs(r[1]-a)<0.005&&/^Non indicato/.test(r[3]||"")); if(r){ r[3]="Andrea Barra"; r[5]=(r[5]?r[5]+". ":"")+"Pagata da Andrea Barra (confermato il 04/12)"; n++; } }
+  if(!S.some(r=>r[2]==="Influencer (pacchi)")){ S.push(["2026-10-27",73,"Influencer (pacchi)","Banca (conto Enjoy Market)","Altro","Quaderno pag. 9 (data presunta)"]); n++; }
+  if(!S.some(r=>r[0]==="2026-12-02"&&r[2]==="Acqua"&&Math.abs(r[1]-126)<0.005)){ S.push(["2026-12-02",126,"Acqua","Banca (conto Enjoy Market)","Merce",null]); n++; }
+  const P=d.Parametri&&d.Parametri.rows.find(r=>r[0]==="Saldo conto Enjoy Market");
+  if(P&&Math.abs(P[1]-711.1)<0.005){ P[1]=585.1; P[2]="Al 02/12: 1.075,33 − 264,23 rata Sirio − 100 pratiche comuni − 126 acqua"; n++; }
+  const SC=d.Scadenze.rows;
+  if(!SC.some(r=>/Wind Tre/.test(r[1]||""))){ const w=["2026-12-21","Bolletta Wind Tre (periodo settembre–ottobre, fattura 2026F001514046)",136.13,"Addebito diretto sul conto Credit Agricole. Dal 01/01/2027 canone + circa 8 €/mese + IVA; recesso senza penali entro il 01/02/2027"];
+    const i=SC.findIndex(r=>r[1]==="Bolletta del telefono"); if(i>=0) SC[i]=w; else SC.push(w); n++; }
+  const DR=d["Da ricordare"]&&d["Da ricordare"].rows;
+  if(DR&&!DR.some(r=>/7 macchine/.test(r[1]||""))){ DR.push(["2026-12-04","Fondo regionale: comprate 7 macchine, le ricevute ci sono","Annotato da Andrea il 04/12"]); n++; }
+  if(n){ ["Spese","Scadenze","Da ricordare"].forEach(x=>{ try{ sortSheet(x); }catch(e){} }); }
+  return n; }
 async function loadData(){
-  try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
-  try{ const ls = localStorage.getItem("popstop-data"); if(ls){ const d = JSON.parse(ls); if(d && d.Spese){ DATA = d; ensureSheets(); const fx=applyFix0412(DATA); render(); setSt("Dati salvati su questo dispositivo."); if(fx) saveWhenReady(); } } }catch(e){}
+  try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
+  try{ const ls = localStorage.getItem("popstop-data"); if(ls){ const d = JSON.parse(ls); if(d && d.Spese){ DATA = d; ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA); render(); setSt("Dati salvati su questo dispositivo."); if(fx) saveWhenReady(); } } }catch(e){}
 }
 const DEF_PARAM = JSON.parse(JSON.stringify(DATA.Parametri));
 function sortSheet(name){ const S=DATA[name]; if(!/^(Data|Scadenza)$/.test(S.headers[0])) return;
@@ -411,7 +426,7 @@ function homeHtml(){
     due.map(r=>[r,true]).concat(next.map(r=>[r,false])).map(([r,w])=>`<tr class="${w?"warnrow":""}"${kx(rec("Scadenze",r))}><td class="d">${esc(fdate(r[0]))}</td><td>${esc(r[1])}</td><td class="n">${r[2]==null?"":num.format(r[2])}</td><td class="note">${esc(r[3])}</td></tr>`));
   const rem = DATA["Da ricordare"].rows;
   h += `<h2>Da ricordare</h2>` + tbl(["Cosa","Nota"], rem.map(r=>`<tr${kx(rec("Da ricordare",r))}><td>${esc(r[1])}</td><td class="note">${esc(r[2])}</td></tr>`));
-  h += `<h2>Ancora aperto</h2><div class="cards"><div class="card"${kx({t:"Punti aperti",lines:[],more:[sp("Spese «Non indicato» (160,10 €)",isND),S_("Scadenze",r=>/telefono/.test(r[1]),"Bolletta del telefono"),S_("Cassa e incassi",r=>/Vado/.test(r[1]),"Incassi Vado noti")]})}><p>Schermata Vado di novembre (incassi), importo e scadenza della bolletta del telefono, da dove sono usciti i 160,10 € "Non indicato" e dove sono finiti circa 250 € di spiccioli dopo il 23/11. Dettagli nella scheda <b>Da chiarire</b>.</p></div></div>`;
+  h += `<h2>Ancora aperto</h2><div class="cards"><div class="card"${kx({t:"Punti aperti",lines:[],more:[S_("Scadenze",r=>/Wind Tre/.test(r[1]),"Bolletta Wind Tre"),S_("Cassa e incassi",r=>/Vado/.test(r[1]),"Incassi Vado noti")]})}><p>Schermata Vado di novembre (incassi) e dove sono finiti circa 250 € di spiccioli dopo il 23/11. Bolletta Wind Tre: 136,13 € il 21/12 con addebito diretto. Dettagli nella scheda <b>Da chiarire</b>.</p></div></div>`;
   return h;
 }
 
@@ -523,7 +538,7 @@ function numeriHtml(){
   ].map(r=>`<tr${kx(S_("Scadenze",r=>r[2]!=null&&!/^Pagata/.test(r[3]||""),"Impegni futuri"))}><td>${r[0].startsWith("<")?r[0]:esc(r[0])}</td><td class="n"><span class="lk">${num.format(r[1])}</span></td></tr>`));
 
   // 11 Ipotesi
-  h += `<h2>Ipotesi e dati da verificare</h2><div class="cards"><div class="card"><p>• 160,10 € «Non indicato» (polizza 04/09, materiale pulizia 05/09, acqua 21/11) attribuiti a Barra.</p><p>• Le prime 6 rate del Fondo: importo 3.691,16 € ciascuna e data non nel registro (dal tuo appunto).</p><p>• Saldo conto 711,10 € (1.075,33 dati da te il 02/12 meno 264,23 della prima rata Sirio e 100 € di pratiche comuni) e spiccioli 70,95 + 67; il conto contiene anche operazioni non di Pop Stop.</p><p>• Spiccioli: 250 € cambiati in banconote dopo il 23/11, restano 2,50 € non spiegati; 11,90 € di tolleranza intorno al 02/11.</p><p>• Contanti: differenza di 0,79 € registrata come rettifica di cassa.</p><p>• Ad hoc del 28/10 (321,09 €) pagata dal conto; Immenso del 20/11 (1.271,50 €) pagata da Barra.</p><p>• Versamento di 1.500 € sul conto (1.250 + 250 da spiccioli): data non indicata (dopo il 23/11).</p><p>• Incassi: periodi Vado sovrapposti; mancano novembre e il report carte di ottobre.</p><p>• Note vocali (693), foto (342) e video (38) non letti, tranne le schermate Vado.</p></div></div>`;
+  h += `<h2>Ipotesi e dati da verificare</h2><div class="cards"><div class="card"><p>• 160,10 € prima «Non indicato» (polizza 04/09, materiale pulizia 05/09, acqua 21/11): pagati da Andrea Barra (confermato il 04/12).</p><p>• Le prime 6 rate del Fondo: importo 3.691,16 € ciascuna e data non nel registro (dal tuo appunto).</p><p>• Saldo conto 711,10 € (1.075,33 dati da te il 02/12 meno 264,23 della prima rata Sirio e 100 € di pratiche comuni) e spiccioli 70,95 + 67; il conto contiene anche operazioni non di Pop Stop.</p><p>• Spiccioli: 250 € cambiati in banconote dopo il 23/11, restano 2,50 € non spiegati; 11,90 € di tolleranza intorno al 02/11.</p><p>• Contanti: differenza di 0,79 € registrata come rettifica di cassa.</p><p>• Ad hoc del 28/10 (321,09 €) pagata dal conto; Immenso del 20/11 (1.271,50 €) pagata da Barra.</p><p>• Versamento di 1.500 € sul conto (1.250 + 250 da spiccioli): data non indicata (dopo il 23/11).</p><p>• Incassi: periodi Vado sovrapposti; mancano novembre e il report carte di ottobre.</p><p>• Note vocali (693), foto (342) e video (38) non letti, tranne le schermate Vado.</p></div></div>`;
   return h;
 }
 
@@ -984,6 +999,7 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="vfile"&&t.files&&t.files[0]) importVado(t.files[0]);
 });
 
+applyFix0412b(DATA);
 render();
 loadData();
 loadVado();
