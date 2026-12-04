@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a2216">
+<title>Macchina caffè · PopStop</title>
+<script src="ps-db.js?v=caffe1"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cof:#5a3622; --cof-d:#3a2216; --cof-dd:#26150d; --crema:#f3dcb8; --crema-l:#fbf3e6;
+  --teal:#0b8a8c; --teal-xl:#e2f5f5;
+  --yel-l:#fff6cc; --green:#2fb466; --green-l:#ddf6e7; --red:#e5484d; --red-l:#ffe3e1; --orange:#ff9a3c; --orange-l:#ffecd9; --blue-l:#e3edff;
+  --ink:#2a1d16; --mute:#7a6a60; --line:#eee3d6; --bg:#faf6f1; --card:#fff; --r:22px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Nunito,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+header{background:radial-gradient(120% 140% at 15% 0%,#7a4a2e 0%,var(--cof-d) 55%,var(--cof-dd) 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 24px;border-radius:0 0 30px 30px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;background:rgba(243,220,184,.10)}
+.hd{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto;position:relative;z-index:1}
+.back{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:20px;flex:none;color:#fff;text-decoration:none}
+.cup{font-size:44px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3));flex:none}
+.hd h1{font-size:24px;font-weight:700;line-height:1.1}
+.hd h1 span{color:var(--crema)}
+.chip{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:700;background:rgba(255,255,255,.13);padding:5px 11px;border-radius:999px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(47,180,102,.3)}
+.cnt{max-width:760px;margin:14px auto 0;position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.cnt .big{font-family:Fredoka;font-size:42px;font-weight:700;line-height:1;letter-spacing:.5px}
+.cnt small{display:block;font-size:13px;font-weight:700;opacity:.8;margin-bottom:4px}
+.cnt .rt{text-align:right}
+.cnt .rt b{font-family:Fredoka;font-size:22px;color:var(--crema)}
+main{padding:16px 14px;max-width:760px;margin:0 auto}
+.ttl{font-family:Fredoka;font-weight:700;font-size:21px;margin:22px 4px 10px;display:flex;align-items:center;gap:8px}
+.ttl small{font-family:Nunito;font-size:13px;color:var(--mute);font-weight:700;margin-left:auto}
+.ttl button{margin-left:auto;font-family:Nunito;font-size:13px;font-weight:800;background:var(--crema-l);color:var(--cof);padding:7px 12px;border-radius:999px}
+.sub{font-size:14px;color:var(--mute);margin:-4px 4px 12px;line-height:1.4;font-weight:600}
+/* avvisi */
+.alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.al{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:16px;font-weight:800;font-size:14.5px;text-align:left;width:100%}
+.al.red{background:var(--red-l);color:#9e2421}.al.or{background:var(--orange-l);color:#8a4a00}
+.al em{font-style:normal;font-size:20px}
+.al span{flex:1}
+.al u{text-decoration:none;font-size:12.5px;background:rgba(255,255,255,.7);padding:5px 10px;border-radius:999px}
+/* azioni */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.act{border-radius:20px;padding:14px 6px 12px;color:#fff;font-family:Fredoka;font-weight:600;font-size:14.5px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .08s,box-shadow .08s;text-align:center;min-height:96px;justify-content:center}
+.act:active,.tile:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.act .em{font-size:30px;line-height:1}
+.c1{background:linear-gradient(160deg,#8a5634,#5a3622)}.c2{background:linear-gradient(160deg,#16a5a8,#0b7d80)}.c3{background:linear-gradient(160deg,#4c8dff,#2f62c9)}
+.c4{background:linear-gradient(160deg,#2fb466,#1d8a4b)}.c5{background:linear-gradient(160deg,#d08b2e,#a8661a)}.c6{background:linear-gradient(160deg,#ff8aa8,#e0577c)}.c7{background:linear-gradient(160deg,#f2b705,#c98d00)}
+/* tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:var(--r);padding:13px 14px;text-align:left;min-height:100px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 0 rgba(0,0,0,.05)}
+.tile .em{font-size:24px;line-height:1}
+.tile b{font-family:Fredoka;font-size:27px;font-weight:700;line-height:1;margin-top:6px;display:block}
+.tile span{font-size:13.5px;font-weight:800;opacity:.85}
+.t-ok{background:var(--green-l);color:#18703c}.t-or{background:var(--orange-l);color:#8a4a00}.t-red{background:var(--red-l);color:#a52a26}.t-cr{background:var(--crema-l);color:var(--cof)}.t-bl{background:var(--blue-l);color:#244d9c}
+/* card */
+.card{background:var(--card);border-radius:var(--r);padding:4px 12px;margin-bottom:12px;box-shadow:0 2px 0 var(--line)}
+.row{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.av{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none;background:var(--crema-l)}
+.nm{flex:1;min-width:0}
+.nm .t{font-weight:800;font-size:15px;line-height:1.25}
+.nm small{display:block;color:var(--mute);font-size:12.5px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.pill{min-width:58px;text-align:center;font-family:Fredoka;font-weight:700;font-size:16px;padding:6px 9px;border-radius:14px;flex:none;line-height:1.1;background:var(--crema-l);color:var(--cof)}
+.pill small{display:block;font-family:Nunito;font-size:10.5px;font-weight:800;opacity:.75}
+.pill.ok{background:var(--green-l);color:#18703c}.pill.lo{background:var(--orange-l);color:#8a4a00}.pill.no{background:var(--red-l);color:#a52a26}.pill.na{background:#f1ede8;color:#9a8c82}
+.del{font-size:12px;font-weight:800;color:#a52a26;background:var(--red-l);padding:5px 9px;border-radius:10px;flex:none}
+.day{font-family:Fredoka;font-weight:600;font-size:14px;color:var(--mute);margin:14px 6px 6px;text-transform:capitalize}
+/* grafico */
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;padding:10px 2px 0}
+.bars div{flex:1;background:linear-gradient(180deg,#b07a52,#5a3622);border-radius:5px 5px 2px 2px;min-height:2px;position:relative}
+.bars div.z{background:#efe6dc}
+.bx{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--mute);padding:4px 2px 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 4px;border-bottom:1px dashed var(--line);text-align:right}
+th{font-size:12px;color:var(--mute);font-weight:800}
+td:first-child,th:first-child{text-align:left}
+td.neg{color:#a52a26;font-weight:800}td.pos{color:#18703c;font-weight:800}
+.fl{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.fl button{flex:none;background:#fff;border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px}
+.fl button.on{background:var(--cof);border-color:var(--cof);color:#fff}
+.more{display:block;width:100%;padding:12px;font-weight:800;color:var(--cof)}
+.empty{padding:18px 6px;text-align:center;color:var(--mute);font-weight:700;font-size:14px}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:50;display:none}.sheet.on{display:block}
+.sheet .bg{position:absolute;inset:0;background:rgba(30,15,8,.5);animation:fd .2s}
+.pn{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:26px 26px 0 0;max-height:92vh;overflow:auto;padding:10px 16px calc(18px + env(safe-area-inset-bottom));animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}@keyframes fd{from{opacity:0}}
+.grab{width:44px;height:5px;border-radius:3px;background:#d9cbbd;margin:2px auto 12px}
+.pn h2{font-size:21px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.pn .sub{margin:0 0 12px}
+.it{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;margin-bottom:8px;box-shadow:0 2px 0 var(--line)}
+.it .av{width:38px;height:38px;font-size:20px}
+.stp{display:flex;align-items:center;gap:4px;flex:none}
+.stp button{width:38px;height:38px;border-radius:12px;background:var(--crema-l);color:var(--cof);font-size:22px;font-weight:800;line-height:1}
+.stp input{width:74px;text-align:center;font-family:Fredoka;font-size:19px;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:6px 2px;background:#fff;color:var(--ink)}
+.stp input:focus,.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:#b07a52}
+.fld{display:block;margin:10px 0}
+.fld>span{display:block;font-size:13px;font-weight:800;color:var(--mute);margin:0 4px 5px}
+.fld input,.fld select,.fld textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+.fld input.huge{font-family:Fredoka;font-size:34px;font-weight:700;text-align:center;letter-spacing:1px}
+.hint{font-size:13.5px;font-weight:700;color:var(--mute);text-align:center;margin:4px 0}
+.hint b{color:var(--cof)}
+.ck{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:0 2px 0 var(--line);font-weight:800;cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--cof)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 8px;font-weight:800;font-size:14px}
+.seg button.on{background:var(--cof);border-color:var(--cof);color:#fff}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;padding:15px;border-radius:16px;font-family:Fredoka;font-size:18px;font-weight:600;background:var(--cof);color:#fff;box-shadow:0 4px 0 var(--cof-dd)}
+.btn.gh{flex:0 0 auto;background:#efe6dc;color:var(--cof);box-shadow:none}
+.btn:disabled{opacity:.5}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--cof-d);color:#fff;padding:12px 16px;border-radius:16px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:60;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{background:rgba(255,255,255,.18);color:#fff;padding:6px 11px;border-radius:10px;font-weight:800;font-size:13px}
+.adm-only{display:none}html[data-ruolo=admin] .adm-only{display:revert}
+.load{padding:60px 10px;text-align:center;color:var(--mute);font-weight:800}
+.steam{display:inline-block;animation:st 1.6s ease-in-out infinite}@keyframes st{50%{transform:translateY(-4px)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <a class="back" href="./" aria-label="Torna al gestionale">←</a>
+    <div class="cup"><span class="steam">☕</span></div>
+    <div><h1>Macchina <span>caffè</span></h1><div class="chip" id="sync"><i></i>Collegamento…</div></div>
+  </div>
+  <div class="cnt" id="cnt"></div>
+</header>
+<main id="app"><div class="load">☕ Carico i dati…</div></main>
+<div class="sheet" id="sh"><div class="bg" id="shbg"></div><div class="pn" id="pn"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* Macchina caffè di Pop Stop H24: non è su Vado, quindi carichi, battute e manutenzione si segnano qui.
+   Dati su Supabase: eventi in "caffe/<id>", impostazioni in "settings/caffe". */
+const ITEMS=[
+  {k:'bicchieri',n:'Bicchieri',e:'🥤',u:'pz',st:50,so:200},
+  {k:'stecchette',n:'Stecchette',e:'🥄',u:'pz',st:100,so:300},
+  {k:'grani',n:'Caffè in grani',e:'🫘',u:'kg',st:1,so:2},
+  {k:'zucchero',n:'Zucchero',e:'🍬',u:'kg',st:1,so:2},
+  {k:'ginseng',n:'Ginseng in polvere',e:'🌿',u:'kg',st:0.5,so:0.5},
+  {k:'cioccolato',n:'Cioccolato in polvere',e:'🍫',u:'kg',st:1,so:1},
+  {k:'latte',n:'Latte in polvere',e:'🥛',u:'kg',st:0.5,so:0.5},
+  {k:'acqua',n:'Acqua',e:'💧',u:'L',st:2,so:10}
+];
+const TIPI={
+  carico:{e:'📦',n:'Carico macchina',c:'c1'},
+  battute:{e:'🔢',n:'Lettura battute',c:'c3'},
+  sporca:{e:'🪣',n:'Acqua sporca svuotata',c:'c2'},
+  pulizia:{e:'🧽',n:'Pulizia',c:'c4'},
+  scatti:{e:'☕',n:'Caffè di prova / omaggio',c:'c5'},
+  acquisto:{e:'🛒',n:'Scorte arrivate',c:'c6'},
+  conta:{e:'📋',n:'Conta scorte',c:'c6'},
+  monete:{e:'🪙',n:'Monete ritirate',c:'c7',adm:1}
+};
+const PULIZIA=['Gruppo caffè','Mixer e frullini','Canali e ugelli','Vaschetta fondi','Vetrina ed esterno','Decalcificazione'];
+const DEF={prezzo:0.6,gPulizia:7,gSporca:3,gBattute:7,soglie:{}};
+const S={db:null,ev:[],set:{...DEF},me:'',adm:false,f:'tutti',lim:40};
+const $=s=>document.querySelector(s);
+const DAY=864e5;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>new Intl.NumberFormat('it-IT',{maximumFractionDigits:d,minimumFractionDigits:0}).format(v);
+const eur=v=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(v);
+const q=(v,u)=>nf(v,u==='pz'?0:1)+' '+u;
+const T=e=>new Date(e.ts).getTime();
+const soglia=it=>{const s=S.set.soglie&&S.set.soglie[it.k]; return s==null||s===''?it.so:+s;};
+const fa=ms=>{ if(ms==null) return 'mai'; const d=(Date.now()-ms)/DAY; if(d<1/24) return 'adesso'; if(d<1) return Math.round(d*24)+' ore fa'; if(d<2) return 'ieri'; return Math.floor(d)+' giorni fa'; };
+const dayKey=t=>{const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const startDay=t=>{const d=new Date(t); d.setHours(0,0,0,0); return d.getTime();};
+const ora=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+const nowLocal=()=>{const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16);};
+const num=v=>{ if(v==null) return NaN; const s=String(v).trim().replace(/\s/g,''); if(s==='') return NaN; return +(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s); };
+
+/* ---------- calcoli ---------- */
+const ofTipo=t=>S.ev.filter(e=>e.tipo===t).sort((a,b)=>T(a)-T(b));
+function coppie(){ // tratti tra due letture del contatore, con le battute fatte in mezzo
+  const r=ofTipo('battute'), out=[];
+  for(let i=1;i<r.length;i++){ const a=r[i-1],b=r[i]; const t0=T(a),t1=T(b); if(t1<=t0) continue;
+    const d=b.n>=a.n?b.n-a.n:b.n; out.push({t0,t1,d}); }
+  return out;
+}
+function battIn(from,to){ let s=0; for(const p of coppie()){ const a=Math.max(from,p.t0),b=Math.min(to,p.t1); if(b>a) s+=p.d*(b-a)/(p.t1-p.t0); } return s; }
+function scattiIn(from,to){ return S.ev.filter(e=>e.tipo==='scatti'&&T(e)>=from&&T(e)<to).reduce((a,e)=>a+(+e.n||0),0); }
+function letture(){ const r=ofTipo('battute'); return {first:r[0],last:r[r.length-1],n:r.length}; }
+function media(){ const L=letture(); if(L.n<2) return null; const t1=T(L.last), t0=Math.max(T(L.first),t1-30*DAY); const g=(t1-t0)/DAY; if(g<0.5) return null; return battIn(t0,t1)/g; }
+function sommaQ(tipo,k,from=0,to=Infinity){ return S.ev.filter(e=>e.tipo===tipo&&e.q&&e.q[k]!=null&&T(e)>from&&T(e)<=to).reduce((a,e)=>a+(+e.q[k]||0),0); }
+function scorta(it){ // deposito = ultima conta + arrivi dopo − carichi in macchina dopo
+  const c=ofTipo('conta').filter(e=>e.q&&e.q[it.k]!=null).pop();
+  const acq=S.ev.some(e=>e.tipo==='acquisto'&&e.q&&e.q[it.k]);
+  if(!c&&!acq) return null;
+  const t=c?T(c):0; return (c?+c.q[it.k]:0)+sommaQ('acquisto',it.k,t)-sommaQ('carico',it.k,t);
+}
+function consumoGiorno(it){ const car=ofTipo('carico').filter(e=>e.q&&e.q[it.k]); if(car.length<2) return null;
+  const t0=T(car[0]); const g=Math.max(7,(Date.now()-t0)/DAY); return sommaQ('carico',it.k,t0-1)/g; }
+function per100(it){ const L=letture(); if(L.n<2) return null; const t0=T(L.first),t1=T(L.last); const b=battIn(t0,t1); if(b<50) return null;
+  return sommaQ('carico',it.k,t0,t1)/b*100; }
+const ultimo=t=>{const a=ofTipo(t); return a.length?T(a[a.length-1]):null;};
+function stato(t,giorni){ const u=ultimo(t); if(u==null) return {c:'t-or',l:'mai segnato',g:null};
+  const d=(Date.now()-u)/DAY; return {c:d>giorni?'t-red':d>giorni*0.75?'t-or':'t-ok',l:fa(u),g:d}; }
+
+/* ---------- disegno ---------- */
+function render(){
+  const L=letture(), m=media();
+  $('#cnt').innerHTML=L.last?`<div><small>Contatore battute</small><div class="big">${nf(L.last.n)}</div><small>letto ${fa(T(L.last))}${L.last.chi?' da '+esc(L.last.chi):''}</small></div>
+    <div class="rt"><small>Media</small><b>${m!=null?nf(m,0):'—'}</b><small>battute al giorno</small></div>`
+    :`<div><small>Contatore battute</small><div class="big">—</div><small>segna la prima lettura per iniziare</small></div>`;
+  let h='';
+  // avvisi
+  const al=[];
+  const sp=stato('sporca',S.set.gSporca), pu=stato('pulizia',S.set.gPulizia), ba=stato('battute',S.set.gBattute);
+  if(sp.g==null||sp.g>S.set.gSporca) al.push(['red','🪣',sp.g==null?'Acqua sporca: non ancora segnata':'Svuota l\'acqua sporca ('+sp.l+')','sporca']);
+  if(pu.g==null||pu.g>S.set.gPulizia) al.push(['red','🧽',pu.g==null?'Pulizia: non ancora segnata':'Tocca fare la pulizia (ultima '+pu.l+')','pulizia']);
+  if(ba.g==null||ba.g>S.set.gBattute) al.push(['or','🔢',ba.g==null?'Leggi il contatore battute':'Leggi il contatore (ultima lettura '+ba.l+')','battute']);
+  ITEMS.forEach(it=>{ const s=scorta(it); if(s==null) return; if(s<0) al.push(['red',it.e,it.n+': scorta sotto zero, manca un arrivo o una conta','conta']);
+    else if(s<=soglia(it)) al.push(['or',it.e,it.n+': ne restano '+q(s,it.u)+', da comprare','acquisto']); });
+  if(al.length) h+=`<div class="alerts">${al.map(a=>`<button class="al ${a[0]}" data-open="${a[3]}"><em>${a[1]}</em><span>${esc(a[2])}</span><u>Segna</u></button>`).join('')}</div>`;
+  // azioni
+  h+=`<div class="acts">${['carico','battute','sporca','pulizia','scatti','acquisto'].concat(S.adm?['monete']:[]).map(t=>`<button class="act ${TIPI[t].c}" data-open="${t}"><span class="em">${TIPI[t].e}</span>${t==='scatti'?'Caffè di prova':t==='sporca'?'Acqua sporca':t==='acquisto'?'Scorte arrivate':t==='battute'?'Battute':t==='carico'?'Carico':TIPI[t].n}</button>`).join('')}</div>`;
+  // riquadri
+  const now=Date.now(), mi=new Date(); mi.setDate(1); mi.setHours(0,0,0,0);
+  const bm=battIn(mi.getTime(),now), sm=scattiIn(mi.getTime(),now);
+  h+=`<div class="ttl">📊 Situazione</div><div class="tiles">
+    <div class="tile t-cr"><span class="em">🔢</span><b>${L.n>1?nf(bm):'—'}</b><span>battute questo mese${sm?' · '+nf(sm)+' di prova':''}</span></div>
+    ${S.adm?`<div class="tile t-bl"><span class="em">💶</span><b>${L.n>1?eur(Math.max(0,bm-sm)*S.set.prezzo):'—'}</b><span>incasso stimato del mese</span></div>`:`<div class="tile t-bl"><span class="em">☕</span><b>${m!=null?nf(m):'—'}</b><span>battute al giorno</span></div>`}
+    <button class="tile ${pu.c}" data-open="pulizia"><span class="em">🧽</span><b>${pu.g==null?'—':pu.g<1?'Oggi':Math.floor(pu.g)+' gg'}</b><span>ultima pulizia · ogni ${S.set.gPulizia} gg</span></button>
+    <button class="tile ${sp.c}" data-open="sporca"><span class="em">🪣</span><b>${sp.g==null?'—':sp.g<1?'Oggi':Math.floor(sp.g)+' gg'}</b><span>acqua sporca · ogni ${S.set.gSporca} gg</span></button>
+  </div>`;
+  // scorte
+  h+=`<div class="ttl">📦 Scorte in deposito <button data-open="conta">📋 Conta</button></div>
+    <p class="sub">Quello che c'è nel magazzino per la macchina: arrivi meno carichi. Ogni tanto fai una conta per rimettere a posto i numeri.</p><div class="card">`;
+  h+=ITEMS.map(it=>{ const s=scorta(it), cg=consumoGiorno(it), p=per100(it);
+    const gg=s!=null&&cg?s/cg:null; const cls=s==null?'na':s<0?'no':s<=soglia(it)?'lo':'ok';
+    const info=[cg?'usi ≈ '+q(cg*7,it.u)+' a settimana':null,p?(it.u==='kg'?nf(p*1000)+' g':it.u==='L'?nf(p,1)+' L':nf(p)+' '+it.u)+' ogni 100 battute':null,gg!=null&&s>0?'basta per ≈ '+Math.round(gg)+' giorni':null].filter(Boolean).join(' · ')||'ancora pochi dati';
+    return `<div class="row"><div class="av">${it.e}</div><div class="nm"><div class="t">${it.n}</div><small>${info}</small></div><div class="pill ${cls}">${s==null?'—':nf(s,it.u==='pz'?0:1)}<small>${it.u}</small></div></div>`; }).join('');
+  h+=`</div>`;
+  // grafico battute 30 giorni
+  if(L.n>1){ const d0=startDay(now)-29*DAY; const vals=[]; for(let i=0;i<30;i++){ const a=d0+i*DAY; vals.push(battIn(a,Math.min(a+DAY,now))); }
+    const mx=Math.max(1,...vals);
+    h+=`<div class="ttl">📈 Battute al giorno <small>ultimi 30 giorni</small></div><div class="card"><div class="bars">${vals.map((v,i)=>`<div class="${v<0.5?'z':''}" style="height:${Math.max(2,v/mx*100)}%" title="${new Date(d0+i*DAY).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}: ${nf(v)} battute"></div>`).join('')}</div>
+      <div class="bx"><span>${new Date(d0).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}</span><span>oggi</span></div></div>
+      <p class="sub">Tra due letture le battute sono spalmate in modo uniforme sui giorni: più spesso leggi il contatore, più il grafico è preciso.</p>`; }
+  // mesi + monete (solo admin)
+  if(S.adm&&L.n>1){ const mesi=[]; const f=new Date(T(L.first)); f.setDate(1); f.setHours(0,0,0,0);
+    for(let d=new Date(f);d.getTime()<=now;d.setMonth(d.getMonth()+1)){ const a=d.getTime(), e=new Date(d); e.setMonth(e.getMonth()+1); const b=e.getTime();
+      const bb=battIn(a,b), ss=scattiIn(a,b), mo=S.ev.filter(x=>x.tipo==='monete'&&T(x)>=a&&T(x)<b).reduce((s,x)=>s+(+x.eur||0),0);
+      mesi.push(`<tr><td>${d.toLocaleDateString('it-IT',{month:'long',year:'2-digit'})}</td><td>${nf(bb)}</td><td>${eur(Math.max(0,bb-ss)*S.set.prezzo)}</td><td>${mo?eur(mo):'—'}</td></tr>`); }
+    h+=`<div class="ttl adm-only">💶 Incassi <button data-open="impostazioni">⚙️ Prezzo ${eur(S.set.prezzo)}</button></div>
+      <div class="card adm-only"><table><tr><th>Mese</th><th>Battute</th><th>Stimato</th><th>Monete</th></tr>${mesi.reverse().join('')}</table></div>`;
+    const mon=ofTipo('monete'); if(mon.length){ const r=mon.slice(-6).reverse().map(x=>{ const i=mon.indexOf(x), pr=i>0?T(mon[i-1]):null, t=T(x);
+        const ok=pr!=null&&T(L.first)<=pr+DAY/2&&T(L.last)>=t-DAY/2; const st=ok?Math.max(0,battIn(pr,t)-scattiIn(pr,t))*S.set.prezzo:null; const df=st!=null?(+x.eur||0)-st:null;
+        return `<tr><td>${new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}</td><td>${eur(+x.eur||0)}</td><td>${st!=null?eur(st):'—'}</td><td class="${df==null?'':df<-1?'neg':'pos'}">${df==null?'—':(df>0?'+':'')+eur(df)}</td></tr>`; }).join('');
+      h+=`<p class="sub adm-only">Monete ritirate confrontate con le battute fatte dal ritiro precedente. Il resto nella gettoniera si regola da solo, quindi piccole differenze sono normali.</p>
+        <div class="card adm-only"><table><tr><th>Ritiro</th><th>Monete</th><th>Atteso</th><th>Diff.</th></tr>${r}</table></div>`; } }
+  // storico
+  const fl=[['tutti','Tutto'],['carico','📦 Carichi'],['battute','🔢 Battute'],['manut','🧽 Manutenzione'],['scatti','☕ Prove'],['scorte','🛒 Scorte']].concat(S.adm?[['monete','🪙 Monete']]:[]);
+  const flt={tutti:()=>1,manut:e=>e.tipo==='pulizia'||e.tipo==='sporca',scorte:e=>e.tipo==='acquisto'||e.tipo==='conta'};
+  const lst=S.ev.filter(e=>(S.adm||!TIPI[e.tipo]||!TIPI[e.tipo].adm)&&(flt[S.f]?flt[S.f](e):e.tipo===S.f)).sort((a,b)=>T(b)-T(a));
+  h+=`<div class="ttl">🗒️ Storico <small>${lst.length} voci</small></div><div class="fl">${fl.map(([k,l])=>`<button data-f="${k}" class="${S.f===k?'on':''}">${l}</button>`).join('')}</div>`;
+  if(!lst.length) h+=`<div class="card"><div class="empty">Ancora niente qui. Usa i bottoni in alto per segnare la prima cosa.</div></div>`;
+  let gd='', blk='';
+  lst.slice(0,S.lim).forEach(e=>{ const k=dayKey(T(e)); if(k!==gd){ if(blk) h+=blk+'</div>'; gd=k; h+=`<div class="day">${new Date(T(e)).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</div>`; blk='<div class="card">'; }
+    blk+=riga(e); });
+  if(blk) h+=blk+'</div>';
+  if(lst.length>S.lim) h+=`<button class="more" data-more="1">Mostra altre ${Math.min(40,lst.length-S.lim)} ▾</button>`;
+  if(S.adm) h+=`<div class="ttl">⚙️ Impostazioni <button data-open="impostazioni">Modifica</button></div><p class="sub">Prezzo medio di una battuta ${eur(S.set.prezzo)} · pulizia ogni ${S.set.gPulizia} giorni · acqua sporca ogni ${S.set.gSporca} · lettura battute ogni ${S.set.gBattute}.</p>`;
+  $('#app').innerHTML=h;
+}
+function dettaglio(e){
+  if(e.tipo==='battute') return 'Contatore: '+nf(e.n);
+  if(e.tipo==='scatti') return nf(e.n)+(e.n==1?' caffè':' caffè')+(e.motivo?' · '+e.motivo:'');
+  if(e.tipo==='monete') return eur(+e.eur||0);
+  if(e.tipo==='pulizia') return (e.voci||[]).join(', ')||'Pulizia generale';
+  if(e.q) return ITEMS.filter(it=>e.q[it.k]!=null).map(it=>it.e+' '+q(+e.q[it.k],it.u)).join(' · ');
+  return '';
+}
+function riga(e){ const t=TIPI[e.tipo]||{e:'•',n:e.tipo}; const mio=e.chi===S.me&&Date.now()-T(e)<2*3600e3;
+  return `<div class="row"><div class="av">${t.e}</div><div class="nm"><div class="t">${t.n}</div><small>${esc(dettaglio(e))}</small><small>${ora(T(e))}${e.chi?' · '+esc(e.chi):''}${e.nota?' · “'+esc(e.nota)+'”':''}</small></div>${S.adm||mio?`<button class="del" data-del="${esc(e.id)}">Togli</button>`:''}</div>`; }
+
+/* ---------- moduli ---------- */
+function apri(h){ $('#pn').innerHTML='<div class="grab"></div>'+h; $('#sh').classList.add('on'); document.body.style.overflow='hidden'; }
+function chiudi(){ $('#sh').classList.remove('on'); document.body.style.overflow=''; }
+const quando=()=>`<label class="fld"><span>Quando</span><input type="datetime-local" id="fts" value="${nowLocal()}"></label>`;
+const nota=()=>`<label class="fld"><span>Nota (facoltativa)</span><input id="fno" placeholder="es. fatto insieme a…" maxlength="200"></label>`;
+const btns=(l='Salva')=>`<div class="btns"><button class="btn gh" data-x="1">Annulla</button><button class="btn" id="fok">${l}</button></div>`;
+function modulo(t){
+  const L=letture();
+  if(t==='carico'||t==='acquisto'||t==='conta'){
+    const sub={carico:'Cosa hai messo dentro la macchina? Lascia a 0 quello che non hai caricato.',acquisto:'Cosa è arrivato in deposito (acquisti, consegne)?',conta:'Conta quello che c\'è in deposito. Lascia vuoto quello che non hai contato.'}[t];
+    apri(`<h2>${TIPI[t].e} ${TIPI[t].n}</h2><p class="sub">${sub}</p>`+ITEMS.map(it=>{ const s=scorta(it);
+      return `<div class="it"><div class="av">${it.e}</div><div class="nm"><div class="t">${it.n}</div><small>${it.u}${t!=='conta'&&s!=null?' · in deposito '+q(s,it.u):''}</small></div>
+      <div class="stp"><button data-st="${it.k}" data-d="-1">−</button><input data-k="${it.k}" onfocus="this.select()" inputmode="decimal" value="${t==='conta'?'':0}" placeholder="—"><button data-st="${it.k}" data-d="1">+</button></div></div>`; }).join('')+quando()+nota()+btns());
+    $('#pn').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const it=ITEMS.find(x=>x.k===b.dataset.st), i=$('#pn').querySelector(`input[data-k="${it.k}"]`); const v=num(i.value)||0; i.value=String(Math.max(0,Math.round((v+it.st*+b.dataset.d)*10)/10)).replace('.',','); });
+    $('#fok').onclick=()=>{ const o={}; let n=0; for(const it of ITEMS){ const i=$('#pn').querySelector(`input[data-k="${it.k}"]`); const v=num(i.value);
+        if(i.value.trim()!==''&&(isNaN(v)||v<0)) return toast('Numero non valido per '+it.n);
+        if(!isNaN(v)&&(t==='conta'||v>0)){ o[it.k]=v; n++; } }
+      if(!n) return toast(t==='conta'?'Scrivi almeno una quantità':'Metti almeno una quantità');
+      salva({tipo:t,q:o}); };
+    return; }
+  if(t==='battute'){
+    apri(`<h2>🔢 Lettura battute</h2><p class="sub">Scrivi il numero che vedi sul contatore della macchina.</p>
+      <label class="fld"><input class="huge" id="fn" inputmode="numeric" placeholder="${L.last?nf(L.last.n):'es. 12345'}" autocomplete="off"></label>
+      <p class="hint" id="fh">${L.last?'Ultima lettura: <b>'+nf(L.last.n)+'</b> ('+fa(T(L.last))+')':'È la prima lettura: da qui partono i conti.'}</p>`+quando()+nota()+btns());
+    const i=$('#fn'); i.focus();
+    i.oninput=()=>{ const v=num(i.value); if(!L.last||isNaN(v)) return; const d=v-L.last.n; const g=(Date.now()-T(L.last))/DAY;
+      $('#fh').innerHTML=d>=0?`<b>+${nf(d)}</b> battute dall'ultima lettura${g>=1?' · ≈ '+nf(d/g)+' al giorno':''}${S.adm?' · ≈ '+eur(d*S.set.prezzo):''}`:'⚠️ È più basso dell\'ultima lettura: il contatore è stato azzerato?'; };
+    $('#fok').onclick=()=>{ const v=num(i.value); if(isNaN(v)||v<0||v%1) return toast('Scrivi il numero del contatore');
+      if(L.last&&v<L.last.n&&!confirm('Il numero è più basso dell\'ultima lettura ('+nf(L.last.n)+'). Il contatore è stato azzerato?')) return;
+      salva({tipo:'battute',n:v}); };
+    return; }
+  if(t==='sporca'){
+    apri(`<h2>🪣 Acqua sporca</h2><p class="sub">Hai svuotato la tanica/vaschetta dell'acqua sporca e dei fondi?</p>`+quando()+nota()+btns('Fatto ✓'));
+    $('#fok').onclick=()=>salva({tipo:'sporca'}); return; }
+  if(t==='pulizia'){
+    apri(`<h2>🧽 Pulizia</h2><p class="sub">Spunta cosa hai pulito.</p>${PULIZIA.map((p,i)=>`<label class="ck"><input type="checkbox" value="${esc(p)}" ${i<4?'checked':''}>${esc(p)}</label>`).join('')}`+quando()+nota()+btns('Fatto ✓'));
+    $('#fok').onclick=()=>salva({tipo:'pulizia',voci:[...$('#pn').querySelectorAll('.ck input:checked')].map(x=>x.value)}); return; }
+  if(t==='scatti'){
+    let mot='Prova dopo pulizia';
+    apri(`<h2>☕ Caffè di prova / omaggio</h2><p class="sub">Caffè fatti uscire senza pagare: non entrano nell'incasso stimato.</p>
+      <div class="it"><div class="av">☕</div><div class="nm"><div class="t">Quanti</div></div><div class="stp"><button data-d="-1">−</button><input id="fn" inputmode="numeric" value="1"><button data-d="1">+</button></div></div>
+      <div class="seg">${['Prova dopo pulizia','Omaggio','Errore / rimborso'].map((m,i)=>`<button data-m="${m}" class="${i?'':'on'}">${m}</button>`).join('')}</div>`+quando()+nota()+btns());
+    $('#pn').querySelectorAll('.stp [data-d]').forEach(b=>b.onclick=()=>{ const i=$('#fn'); i.value=Math.max(1,(parseInt(i.value)||0)+ +b.dataset.d); });
+    $('#pn').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ mot=b.dataset.m; $('#pn').querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b)); });
+    $('#fok').onclick=()=>{ const v=parseInt($('#fn').value); if(!(v>0)) return toast('Quanti caffè?'); salva({tipo:'scatti',n:v,motivo:mot}); }; return; }
+  if(t==='monete'){
+    apri(`<h2>🪙 Monete ritirate</h2><p class="sub">Quanto hai preso dalla macchina. Se leggi anche il contatore adesso, l'app confronta le monete con le battute.</p>
+      <label class="fld"><span>Euro ritirati</span><input class="huge" id="fe" inputmode="decimal" placeholder="0,00"></label>
+      <label class="fld"><span>Contatore battute adesso (consigliato)</span><input id="fn" inputmode="numeric" placeholder="${L.last?'ultima: '+nf(L.last.n):''}"></label>`+quando()+nota()+btns());
+    $('#fok').onclick=async()=>{ const v=num($('#fe').value); if(isNaN(v)||v<=0) return toast('Scrivi gli euro'); const c=num($('#fn').value);
+      if($('#fn').value.trim()&&(isNaN(c)||c<0)) return toast('Contatore non valido');
+      if(!isNaN(c)) await salva({tipo:'battute',n:c},true); salva({tipo:'monete',eur:Math.round(v*100)/100}); }; return; }
+  if(t==='impostazioni'){
+    const s=S.set;
+    apri(`<h2>⚙️ Impostazioni</h2><p class="sub">Solo tu le vedi e le cambi.</p>
+      <label class="fld"><span>Prezzo medio di una battuta (€)</span><input id="sp" inputmode="decimal" value="${String(s.prezzo).replace('.',',')}"></label>
+      <label class="fld"><span>Pulizia ogni quanti giorni</span><input id="sg1" inputmode="numeric" value="${s.gPulizia}"></label>
+      <label class="fld"><span>Acqua sporca ogni quanti giorni</span><input id="sg2" inputmode="numeric" value="${s.gSporca}"></label>
+      <label class="fld"><span>Lettura battute ogni quanti giorni</span><input id="sg3" inputmode="numeric" value="${s.gBattute}"></label>
+      <p class="sub" style="margin-top:16px">Avvisami quando in deposito resta meno di:</p>
+      ${ITEMS.map(it=>`<div class="it"><div class="av">${it.e}</div><div class="nm"><div class="t">${it.n}</div><small>${it.u}</small></div><div class="stp"><input data-so="${it.k}" inputmode="decimal" value="${String(soglia(it)).replace('.',',')}"></div></div>`).join('')}`+btns());
+    $('#fok').onclick=async()=>{ const p=num($('#sp').value), g=[1,2,3].map(i=>parseInt($('#sg'+i).value)); if(isNaN(p)||p<0||g.some(x=>!(x>0))) return toast('Controlla i numeri');
+      const so={}; $('#pn').querySelectorAll('[data-so]').forEach(i=>{ const v=num(i.value); if(!isNaN(v)) so[i.dataset.so]=v; });
+      const n={prezzo:p,gPulizia:g[0],gSporca:g[1],gBattute:g[2],soglie:so};
+      try{ await S.db.doc('settings/caffe').set(n); S.set={...DEF,...n}; chiudi(); render(); toast('✅ Salvato'); }catch(e){ toast('Non salvato, riprova'); } }; return; }
+}
+async function salva(o,muto){
+  const tsv=$('#fts')&&$('#fts').value; const d=tsv?new Date(tsv):new Date(); if(isNaN(d)) return toast('Data non valida');
+  const no=$('#fno')&&$('#fno').value.trim();
+  const id='e'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+  const x={...o,ts:d.toISOString(),chi:S.me}; if(no&&!muto) x.nota=no;
+  const b=$('#fok'); if(b) b.disabled=true;
+  try{ await S.db.collection('caffe').doc(id).set(x); if(!S.ev.some(e=>e.id===id)) S.ev.push({id,...x});
+    if(muto) return; chiudi(); render(); toast('✅ '+TIPI[o.tipo].n+' segnato',()=>togli(id)); }
+  catch(e){ if(b) b.disabled=false; toast('Non salvato: '+(e.message||'riprova')); throw e; }
+}
+async function togli(id){ try{ await S.db.collection('caffe').doc(id).delete(); S.ev=S.ev.filter(e=>e.id!==id); render(); toast('↩️ Tolto'); }catch(e){ toast('Non riuscito, riprova'); } }
+let tT; function toast(m,undo){ const t=$('#toast'); t.innerHTML=esc(m)+(undo?'<button id="tu">Annulla</button>':''); t.classList.add('on'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('on'),undo?5000:2600);
+  if(undo) $('#tu').onclick=()=>{ t.classList.remove('on'); undo(); }; }
+
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'); if(o){ if(!S.db) return toast('Accesso in corso…'); modulo(o.dataset.open); return; }
+  if(e.target.closest('[data-x]')||e.target.id==='shbg'){ chiudi(); return; }
+  const f=e.target.closest('[data-f]'); if(f){ S.f=f.dataset.f; S.lim=40; render(); return; }
+  if(e.target.closest('[data-more]')){ S.lim+=40; render(); return; }
+  const d=e.target.closest('[data-del]'); if(d){ const ev=S.ev.find(x=>x.id===d.dataset.del); if(ev&&confirm('Togliere "'+(TIPI[ev.tipo]||{n:ev.tipo}).n+'" del '+new Date(T(ev)).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'?')) togli(ev.id); }
+});
+
+(async()=>{
+  const db=await window.claude.use('db'); if(!db) return;
+  S.db=db; S.adm=document.documentElement.dataset.ruolo==='admin';
+  try{ const {data:{user}}=await window.PS_SB.auth.getUser(); S.me=(user.email||'').split('@')[0];
+    const {data}=await window.PS_SB.from('utenti').select('nome').eq('user_id',user.id).maybeSingle(); if(data&&data.nome) S.me=data.nome; }catch(_){}
+  db.doc('settings/caffe').onSnapshot(d=>{ S.set={...DEF,...(d.exists?d.data():{})}; render(); },()=>{});
+  db.collection('caffe').onSnapshot(qs=>{ S.ev=qs.docs.map(x=>({id:x.id,...x.data()})).filter(e=>e&&e.tipo&&e.ts); $('#sync').innerHTML='<i></i>Aggiornato '+ora(Date.now()); render(); },
+    ()=>{ $('#sync').textContent='Errore nel caricamento'; });
+})();
+</script>
+</body>
+</html>

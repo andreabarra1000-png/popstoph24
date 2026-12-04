@@ -32,7 +32,8 @@
 #psdlg .sp{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #eef4f5;font-size:13px;flex-wrap:wrap}#psdlg .sp>span{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}#psdlg .sp select{font-size:12px;padding:6px;border-radius:10px}
 #psdlg .neg{color:#b3261e}#psdlg .pos{color:#127a4b}#psdlg .scroll{overflow-x:auto}
 #psdlg .tot{font-size:22px;font-weight:800;color:#0b3d45}
-#pscon{position:fixed;right:12px;bottom:calc(308px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#psdlg .mac{border:1px solid #e3eef0;border-radius:14px;padding:10px 12px;margin:10px 0}`;
+#pscon{position:fixed;right:12px;bottom:calc(308px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#psdlg .mac{border:1px solid #e3eef0;border-radius:14px;padding:10px 12px;margin:10px 0}
+#pscaf{position:fixed;right:12px;z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#5a3622;color:#fff;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}`;
   function stile(){ if(document.getElementById('pscss')) return; const s=document.createElement('style'); s.id='pscss'; s.textContent=css; document.head.appendChild(s); }
 
   async function carica(){
@@ -339,6 +340,7 @@
       const {data:{session}}=await sb.auth.getSession();
       utente=session&&session.user?session.user:await login();
       if(!(await profilo())) return null;
+      if(!/caffe\.html$/.test(location.pathname)){ stile(); const cf=document.createElement('button'); cf.id='pscaf'; cf.title='Macchina caff\u00e8'; cf.textContent='\u2615'; cf.style.bottom='calc('+(ruolo==='admin'?364:84)+'px + env(safe-area-inset-bottom))'; cf.onclick=()=>{ location.href='caffe.html'; }; document.body.appendChild(cf); }
       if(ruolo==='admin'){ stile(); const b=document.createElement('button'); b.id='psadm'; b.title='Collaboratori e dati'; b.textContent='👥'; b.onclick=pannello; document.body.appendChild(b);
         const f=document.createElement('button'); f.id='psfat'; f.title='Fatture da abbinare'; f.textContent='🧾'; f.onclick=fatture; document.body.appendChild(f); contaFatture();
         const c=document.createElement('button'); c.id='pscor'; c.title='Corrispettivi'; c.textContent='🧮'; c.onclick=corrispettivi; document.body.appendChild(c);
