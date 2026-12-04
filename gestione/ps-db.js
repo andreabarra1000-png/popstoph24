@@ -229,6 +229,8 @@
   const ATT={h24:'🏪 Pop Stop h24',vecchio:'🏬 Negozio precedente',altro:'📦 Altre attività Enjoy Market',da:'❓ Da assegnare'};
   const CAT={merce:'🛒 Merce',macchine:'🎰 Macchine e Vado',affitto:'🏠 Affitto',utenze:'💡 Luce e utenze',telefono:'📶 Telefono e internet',vigilanza:'🚨 Vigilanza e allarme',pulizie:'🧹 Pulizie',assicurazione:'🛡️ Assicurazione',commercialista:'📑 Commercialista e consulenze',allestimento:'🔨 Lavori e allestimento',pubblicita:'📣 Pubblicità e grafica',software:'💻 Software',auto:'🚗 Auto e trasporti',tasse:'🏛️ Tasse e contributi',altro:'🧾 Altro'};
   const APERTURA='2026-09-10';
+  // Proposta di assegnazione delle fatture «Da assegnare», approvata da Andrea il 04/12/2026 (11 restano da decidere).
+  const PROPOSTA={"h24":["449091985","447119943","447119927"],"vecchio":["447119932","447119928","449092022","449092003","449092004","449092071","449092064","449092042","449092134","449152966","449092116","449152971","449092089","449092179","449092172","449092156","449092158","449092146","449152998","449153000","449092210","449092203","449092204","449092196","449092187","449153006","449092273","449092249","449092296","449092250","449092235","449092325","449092324","449092389","449092400","449092405","449092411","449092413","449153033","449092435"],"altro":["449152911","449152915","449152919","449152920","449091969","447119960","447119952","447119923","447119926","449152926","449152927","449091944","449091943","449092032","449152932","449092027","449092026","449092030","449092025","449152933","449152938","449152939","449092007","449092008","449092016","449091995","449091997","449091994","449091993","449091992","449152945","449091987","449152947","449152950","449152952","449152956","449152955","449092078","449092080","449092081","449092077","449092069","449152957","449092060","449092062","449092065","449092055","449152963","449092056","449152964","449092053","449092054","449092043","449092044","449092045","449092046","449092047","449092048","449092049","449092038","449092128","449092111","449092114","449092117","449092119","449092120","449092121","449092122","449092124","449092125","449092127","449152973","449152977","449152979","449092108","449092088","449092096","449092097","449092098","449092099","449092100","449092102","449092103","449092104","449092105","449092106","449092107","449092087","449092086","449092092","449092095","449152984","449152987","449092170","449092157","449092159","449092160","449092161","449092162","449092164","449092165","449092166","449092167","449092168","449092169","449152993","449092154","449092155","449092152","449092153","449153002","449092143","449092207","449092139","449092136","449092137","449092138","449092140","449092141","449092142","449092206","449092209","449092199","449092197","449153003","449092184","449092185","449092188","449092189","449092190","449092191","449092192","449092193","449092194","449092195","449092182","449092183","449092311","449092307","449092304","449092309","449092181","449092269","449092293","449092295","449092262","449092265","449092271","449092279","449092281","449092283","449092286","449092288","449092291","449092297","449092302","449092267","449092246","449092234","449092292","449092226","449092228","449092315","449092294","449092298","449092299","449092301","449092303","449092305","449092306","449092308","449092310","449092312","449092313","449092289","449092290","449092287","449092284","449092276","449092278","449092268","449092252","449092242","449092244","449092245","449092248","449092255","449092256","449092258","449092260","449092263","449092264","449153011","449092241","449092240","449092233","449092335","449092225","449092327","449153016","449153019","449153023","449092322","449092326","449092222","449092316","449092319","449092320","449092323","449092328","449092329","449092330","449092331","449092332","449092333","449092334","449153013","449092364","449153026","449092390","449092379","449092365","449092366","449092370","449092371","449092372","449092373","449092374","449092375","449092376","449092377","449092380","449092381","449092382","449092383","449092384","449092386","449092387","449092388","449092392","449092395","449092399","449092393","449153029","449092410","449092404","449092433","449092420","449092426","449092431","449092412","449092414","449092415","449092417","449092419","449092423","449092424","449092425","449092427","449092428","449092430","449092432","449092436","449092437","449092438","449092439","449092441","449092442"]};
   function attAuto(x,rg){
     const a=(rg.doc||{})[x.id]; if(a&&a.att) return a.att;
     const f=(rg.fornitori||{})[x.forn]; if(f) return f;
@@ -259,6 +261,8 @@
     const vis=x=>stato.att==='tutte'||x.att===stato.att;
     const sp=tutte.filter(vis);
     const daAss=tutte.filter(x=>x.att==='da');
+    const propOk=Object.entries(PROPOSTA).flatMap(([a,ids])=>ids.map(id=>[String(id),a])).filter(([id])=>{ const x=tutte.find(y=>y.fonte==='fic'&&String(y.id)===id); return x&&x.att==='da'; });
+    const propN=k=>propOk.filter(p=>p[1]===k).length;
     const attInc=stato.att==='tutte'?['h24','vecchio']:[stato.att];
     const mesi=new Set(); sp.forEach(x=>mesi.add(mese(x.data))); attInc.forEach(a=>Object.keys(inc[a]||{}).forEach(m=>mesi.add(m)));
     const righeM=[...mesi].sort().reverse().map(m=>{ let mac=0,del=0; attInc.forEach(a=>{const x=(inc[a]||{})[m]; if(x){mac+=x.mac;del+=x.del;}});
@@ -273,6 +277,7 @@
         <b class="${x.lordo<0?'pos':''}">${eu(x.lordo)}</b><select data-c>${opt(CAT,x.cat)}</select><select data-a>${opt(x.fonte==='man'?{h24:ATT.h24,vecchio:ATT.vecchio,altro:ATT.altro}:ATT,x.att)}</select>${x.fonte==='man'?'<button class="x" data-del>🗑️</button>':''}</div>`; };
     let lista=sp;
     if(stato.vista==='daass') lista=daAss;
+    const propBox=stato.vista==='daass'&&ruolo==='admin'&&propOk.length?`<p style="font-size:13px;background:#e2f5f5;border-radius:12px;padding:10px 12px">✅ <b>Proposta pronta</b> per ${propOk.length} fatture: ${propN('h24')} a ${ATT.h24}, ${propN('vecchio')} a ${ATT.vecchio}, ${propN('altro')} a ${ATT.altro}. Le altre restano da decidere.<br><button id="psprop" style="margin-top:8px;padding:9px 14px;border:0;border-radius:14px;background:#0b8a8c;color:#fff;font-weight:800">Applica proposta</button></p>`:'';
     if(stato.vista==='pagare') lista=daPagare;
     if(stato.cat) lista=lista.filter(x=>x.cat===stato.cat);
     if(stato.q){ const q=stato.q.toLowerCase(); lista=lista.filter(x=>`${x.forn} ${x.descr} ${x.num}`.toLowerCase().includes(q)); }
@@ -287,7 +292,7 @@
       <div class="kpi"><div><small>Incassi</small><b>${eu(T.mac+T.del)}</b><small>macchine ${eu(T.mac)} · delivery ${eu(T.del)}</small></div><div><small>Spese</small><b>${eu(T.s)}</b><small>${sp.length} documenti</small></div><div><small>Saldo</small><b class="${cls(T.mac+T.del-T.s)}">${eu(T.mac+T.del-T.s)}</b><small>da ${righeM.length?nomeMese(righeM.at(-1).m):'—'}</small></div></div>
       ${daAss.length?`<p style="font-size:13px;background:#fff6e0;border-radius:12px;padding:8px 10px">❓ <b>${daAss.length} spese</b> (${eu(daAss.reduce((t,x)=>t+Number(x.lordo||0),0))}) non so ancora di quale attività sono: <a href="#" data-v="daass">assegnale</a>. Se scegli l'attività per una fattura puoi applicarla a tutte quelle dello stesso fornitore.</p>`:''}
       <div class="tabs">${Object.entries({mesi:'📅 Mese per mese',lista:'🧾 Tutte le spese',pagare:'⏳ Da pagare ('+daPagare.length+')',daass:'❓ Da assegnare ('+daAss.length+')'}).map(([k,t])=>`<button data-v="${k}" class="${stato.vista===k?'on':''}">${t}</button>`).join('')}</div>
-      ${corpoVista}
+      ${propBox}${corpoVista}
       <h3>➕ Aggiungi una spesa senza fattura</h3>
       <div class="r"><input id="psmd" type="date" value="${oggiR()}" style="flex:0 0 auto"><input id="psmi" type="number" step="0.01" min="0" placeholder="€ totale" style="flex:0 0 100px"></div>
       <div class="r"><input id="psmt" placeholder="cosa (es. scontrino ferramenta)"><select id="psmc">${opt(CAT,'altro')}</select></div>
@@ -299,6 +304,10 @@
     d.onclick=e=>{ if(e.target===d) d.remove(); };
     d.querySelector('#psch').onclick=()=>d.remove();
     d.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>registro({...stato,att:b.dataset.att}));
+    const pb=d.querySelector('#psprop'); if(pb) pb.onclick=async()=>{
+      if(!confirm(`Assegnare ${propOk.length} fatture?\n\n${ATT.h24}: ${propN('h24')}\n${ATT.vecchio}: ${propN('vecchio')}\n${ATT.altro}: ${propN('altro')}\n\nLe fatture già assegnate non vengono toccate.`)) return;
+      for(const [id,a] of propOk) rg.doc[id]={...(rg.doc[id]||{}),att:a};
+      pb.disabled=true; if(await salvaRg()) registro({...stato,vista:'daass'}); else pb.disabled=false; };
     d.querySelectorAll('[data-v]').forEach(b=>b.onclick=e=>{e.preventDefault(); registro({...stato,vista:b.dataset.v,cat:''});});
     d.querySelectorAll('[data-vc]').forEach(b=>b.onclick=e=>{e.preventDefault(); registro({...stato,vista:'lista',cat:b.dataset.vc});});
     const q=d.querySelector('#psq'); if(q) q.onchange=()=>registro({...stato,q:q.value.trim()});
