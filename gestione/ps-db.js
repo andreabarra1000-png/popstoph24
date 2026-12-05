@@ -45,8 +45,8 @@
   function login(){
     return new Promise(res=>{
       stile(); const d=document.createElement('div'); d.id='psl';
-      d.innerHTML=`<div class="b"><div style="font-size:44px">🍿</div><h1>Pop Stop · Gestionale</h1><p>Scrivi la tua email: ti mandiamo un link per entrare, senza password.</p>
-        <input id="psle" type="email" inputmode="email" autocomplete="email" placeholder="la-tua@email.it"><button id="pslb">Mandami il link</button><p id="pslm"></p></div>`;
+      d.innerHTML=`<div class="b"><div style="font-size:44px">🍿</div><h1>Pop Stop · Gestionale</h1><p>Scrivi la tua email: ti mandiamo un codice (e un link) per entrare, senza password.</p>
+        <input id="psle" type="email" inputmode="email" autocomplete="email" placeholder="la-tua@email.it"><button id="pslb">Mandami il codice</button><div id="pslc" style="display:none;margin-top:10px"><input id="pslt" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Codice dall'email" style="letter-spacing:4px;text-align:center;font-size:22px"><button id="pslv">Entra</button></div><p id="pslm"></p></div>`;
       document.body.appendChild(d);
       const m=d.querySelector('#pslm'), e=d.querySelector('#psle');
       try{ e.value=localStorage.getItem('ps-email')||''; }catch(_){}
@@ -56,7 +56,15 @@
         m.className=''; m.textContent='Invio…';
         const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
         if(error){ m.className='err'; m.textContent='Non riuscito: '+error.message; return; }
-        m.className='ok'; m.textContent='✅ Controlla la posta e apri il link da questo telefono.';
+        m.className='ok'; m.textContent='✅ Ti abbiamo scritto: copia qui il codice dell\'email (così resti dentro in questa app). Il link funziona solo se lo apri in questo stesso browser.';
+        d.querySelector('#pslc').style.display='block'; d.querySelector('#pslt').focus();
+      };
+      d.querySelector('#pslv').onclick=async()=>{
+        const em=e.value.trim().toLowerCase(), tk=d.querySelector('#pslt').value.replace(/\D/g,'');
+        if(tk.length<6){ m.className='err'; m.textContent='Scrivi il codice di 6 cifre dell\'email'; return; }
+        m.className=''; m.textContent='Controllo…';
+        const {error}=await sb.auth.verifyOtp({email:em,token:tk,type:'email'});
+        if(error){ m.className='err'; m.textContent='Codice non valido o scaduto: chiedine uno nuovo'; }
       };
       sb.auth.onAuthStateChange((ev,s)=>{ if(s&&s.user){ d.remove(); res(s.user); } });
     });
