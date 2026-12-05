@@ -1016,14 +1016,16 @@ function renderSugg(){ const q=$('#r-q').value.trim(), box=$('#r-sugg'); if(q.le
   const res=searchP(q), L=new Set(reorder().map(i=>i.n));
   box.innerHTML=res.length?`<div class="sg-h">${S.pendCode?'Scegli il prodotto del codice '+esc(S.pendCode):'➕ lo aggiunge con la quantità consigliata (poi la cambi)'}<button data-sgx>✕</button></div>`+res.map(n=>sgRow(n,L)).join(''):`<div class="scan"><span class="em" style="animation:none">🤷</span>Nessun prodotto trovato. Prova un'altra parola o la 📷</div>`; }
 function goRow(n){ const el=document.querySelector(`[data-row="${CSS.escape(n)}"]`); if(!el) return; el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-function addToList(n,q){ if(S.nasc) delete S.nasc[n]; S.forza[n]=1; S.qta[n]=q; S.qLock[n]=Date.now(); S.fLock[n]=Date.now(); clearSugg(); renderR();
+function addToList(n,q){ spDup(n); if(S.nasc) delete S.nasc[n]; S.forza[n]=1; S.qta[n]=q; S.qLock[n]=Date.now(); S.fLock[n]=Date.now(); clearSugg(); renderR();
   if(S.db) S.db.collection('spesa').doc(oid(n)).set({n,q,forza:true}).then(()=>toast('🛒 In lista: '+q+' pz'),()=>toast('Non salvato, riprova')); else toast('Accedi per salvare');
   setTimeout(()=>goRow(n),150); }
-function unforce(n){ delete S.forza[n]; delete S.qta[n]; S.fLock[n]=Date.now(); S.qLock[n]=Date.now(); renderR();
+function unforce(n){ spDup(n); delete S.forza[n]; delete S.qta[n]; S.fLock[n]=Date.now(); S.qLock[n]=Date.now(); renderR();
   if(S.db) S.db.collection('spesa').doc(oid(n)).delete().then(()=>toast('↩️ Tolto dalla lista'),()=>toast('Non salvato, riprova')); }
-function hideR(n){ S.nasc=S.nasc||{}; const it=items().find(i=>i.n===n), fino=new Date(Date.now()+NASC_GG*864e5).toISOString(); S.nasc[n]={fino,qt:it?it.qt:0}; delete S.forza[n]; delete S.qta[n]; S.fLock[n]=Date.now(); S.qLock[n]=Date.now(); S.hLock=S.hLock||{}; S.hLock[n]=Date.now(); renderR();
+// Righe vecchie della spesa salvate con un altro nome di documento (prodotto rinominato): vanno tolte insieme, se no il prodotto ricompare.
+function spDup(n){ if(!S.db) return; for(const id of ((S.spIds||{})[n]||[])) if(id!==oid(n)) S.db.collection('spesa').doc(id).delete().catch(()=>{}); }
+function hideR(n){ spDup(n); S.nasc=S.nasc||{}; const it=items().find(i=>i.n===n), fino=new Date(Date.now()+NASC_GG*864e5).toISOString(); S.nasc[n]={fino,qt:it?it.qt:0}; delete S.forza[n]; delete S.qta[n]; S.fLock[n]=Date.now(); S.qLock[n]=Date.now(); S.hLock=S.hLock||{}; S.hLock[n]=Date.now(); renderR();
   if(S.db) S.db.collection('spesa').doc(oid(n)).set({n,nascosto:true,ts:new Date().toISOString(),fino,qt:it?it.qt:0}).then(()=>toast('🗑️ Tolto: torna in lista tra '+NASC_GG+' giorni se serve ancora'),()=>toast('Non salvato, riprova')); }
-function unhideR(n){ if(S.nasc) delete S.nasc[n]; S.hLock=S.hLock||{}; S.hLock[n]=Date.now(); renderR();
+function unhideR(n){ spDup(n); if(S.nasc) delete S.nasc[n]; S.hLock=S.hLock||{}; S.hLock[n]=Date.now(); renderR();
   if(S.db) S.db.collection('spesa').doc(oid(n)).delete().then(()=>toast('↩️ Rimesso: torna in lista se serve comprarlo'),()=>toast('Non salvato, riprova')); }
 function linkEan(code,n){ S.ean[code]=n; S.pendCode=null; saveQ('ean/current',()=>({items:S.ean}),'🔗 Codice collegato: la prossima volta basta la foto'); }
 $('#r-q').addEventListener('input',()=>{ S.scanOn=false; renderSugg(); });
@@ -1165,7 +1167,7 @@ $('#c-save').onclick=async()=>{
   sub('slot/fisiche',v=>{ S.slotFis=v||{}; render(); });
   sub('prezzi/macchina',v=>{ S.pm=(v&&v.items)||{}; renderM(); });
   sub('confezioni/current',v=>{ S.conf=(v&&v.items)||{}; renderR(); });
-  db.collection('spesa').onSnapshot(qs=>{ const o={}, fz={}, ns={}; qs.docs.forEach(x=>{const d=x.data(); if(d&&d.n&&d.q) o[d.n]=d.q; if(d&&d.n&&d.forza) fz[d.n]=1; if(d&&d.n&&d.nascosto) ns[d.n]={fino:d.fino||new Date(Date.parse(d.ts||0)+NASC_GG*864e5).toISOString(),qt:+d.qt||0};}); for(const k in (S.hLock||{})) if(Date.now()-S.hLock[k]<4000){ if(S.nasc&&S.nasc[k]) ns[k]=S.nasc[k]; else delete ns[k]; } S.nasc=ns; const nw=Date.now(); for(const k in S.fLock) if(nw-S.fLock[k]<4000){ if(S.forza[k]) fz[k]=1; else delete fz[k]; } S.forza=fz; const now=Date.now();
+  db.collection('spesa').onSnapshot(qs=>{ const o={}, fz={}, ns={}, ids={}; qs.docs.forEach(x=>{const d=x.data(); if(d&&d.n) (ids[d.n]=ids[d.n]||[]).push(x.id); if(d&&d.n&&d.q) o[d.n]=d.q; if(d&&d.n&&d.forza) fz[d.n]=1; if(d&&d.n&&d.nascosto) ns[d.n]={fino:d.fino||new Date(Date.parse(d.ts||0)+NASC_GG*864e5).toISOString(),qt:+d.qt||0};}); for(const k in (S.hLock||{})) if(Date.now()-S.hLock[k]<4000){ if(S.nasc&&S.nasc[k]) ns[k]=S.nasc[k]; else delete ns[k]; } S.nasc=ns; S.spIds=ids; const nw=Date.now(); for(const k in S.fLock) if(nw-S.fLock[k]<4000){ if(S.forza[k]) fz[k]=1; else delete fz[k]; } S.forza=fz; const now=Date.now();
     for(const k in S.qLock) if(now-S.qLock[k]<4000) o[k]=S.qta[k]; S.qta=o; renderR(); },()=>{});
   db.collection('ordinati').onSnapshot(qs=>{ const o={}, od={}; qs.docs.forEach(x=>{const d=x.data(); if(d&&d.n&&(!d.stato||d.stato==='attesa'||d.stato==='segnalato')){ o[d.n]=d.ts; od[d.n]=x.id; }}); S.ordDoc=od; const now=Date.now();
     for(const k in S.ordLock) if(now-S.ordLock[k]<4000){ if(S.ordinati[k]) o[k]=S.ordinati[k]; else delete o[k]; }
