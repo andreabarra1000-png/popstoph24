@@ -742,6 +742,8 @@ function tot(ix){const o={v:0,n:0,cash:0,card:0};for(const i of ix){const v=VADO
 const vDay=i=>VADO.days[VADO.d[i]];
 const RIT=()=>DATA["Ritiri macchine"].rows;
 const ritAmt=r=>(+r[2]||0)+(+r[3]||0);
+/* Fondo monete contato a mano il 07/12/2026 dopo il ritiro delle 14 (Andrea): da qui la stima parte da un dato vero. */
+const FONDO={"41":{d:"2026-12-07",h:14,eur:117.10},"42":{d:"2026-12-07",h:14,eur:178.40},"43":{d:"2026-12-07",h:14,eur:97.90},"44":{d:"2026-12-07",h:14,eur:72.30}};
 function machState(k){
   const m=MN[k], rit=RIT().filter(r=>String(r[1])===m&&r[0]);
   const dates=[...new Set(rit.map(r=>r[0]))].sort();
@@ -754,7 +756,11 @@ function machState(k){
   dates.concat([null]).forEach(dt=>{let s=0; for(const i of cashIx){const d=vDay(i); if((prev===""||d>=prev)&&(dt===null||d<dt)) s+=VADO.v[i]/100;}
     const t=dt===null?0:rit.filter(r=>r[0]===dt).reduce((a,r)=>a+ritAmt(r),0); cum+=s-t;
     per.push({dal:prev||VADO.days[0],al:dt,sold:r2(s),rit:r2(t),diff:r2(s-t),cum:r2(cum)}); prev=dt;});
-  return {k,m,sold:r2(sold),taken:r2(taken),est:r2(sold-taken),last,after:r2(after),lastAmt:r2(rit.filter(r=>r[0]===last).reduce((a,r)=>a+ritAmt(r),0)),per,rit};}
+  let est=sold-taken; const F=FONDO[m];
+  if(F){ let dopo=0; for(const i of cashIx){const d=vDay(i); if(d>F.d||(d===F.d&&VADO.h[i]>=F.h)) dopo+=VADO.v[i]/100;}
+    const tolti=rit.filter(r=>r[0]>F.d).reduce((a,r)=>a+ritAmt(r),0); est=F.eur+dopo-tolti;
+    if(last===F.d) after=dopo; }
+  return {k,m,sold:r2(sold),taken:r2(taken),est:r2(est),last,after:r2(after),fondo:F||null,lastAmt:r2(rit.filter(r=>r[0]===last).reduce((a,r)=>a+ritAmt(r),0)),per,rit};}
 const allMach=()=>MN.map((m,k)=>machState(k));
 
 /* ---------- grafici (HTML, niente librerie) ---------- */
@@ -824,14 +830,14 @@ function periodDetail(k,p){return H_(()=>{const s=machState(k);const P=s.per[p];
   if(P.al) h+=sheetBlock({sheet:"Ritiri macchine",f:r=>r[0]===P.al&&String(r[1])===s.m,t:"Ritiro"});
   return h;});}
 function cashNowSpec(){return H_(()=>{const A=allMach();
-  let h=`<h2 style="margin-top:4px">Contanti che dovrebbero esserci ora nelle macchine</h2><p class="sub">Venduto in contanti secondo Vado meno tutto quello ritirato (banconote e monete, scheda Ritiri macchine). Una parte resta sempre nelle gettoniere, che si autoregolano.</p>`;
+  let h=`<h2 style="margin-top:4px">Contanti che dovrebbero esserci ora nelle macchine</h2><p class="sub">Dal 07/12 la stima parte dal fondo monete contato a mano quel giorno (41: 117,10 · 42: 178,40 · 43: 97,90 · 44: 72,30), più quello venduto in contanti dopo il ritiro, meno i ritiri successivi. Al prossimo ritiro, ritirato + monete rimaste deve dare questa cifra.</p>`;
   h+=cashTable(A); return h;});}
 function cashTable(A){const T=A.reduce((a,s)=>({sold:a.sold+s.sold,taken:a.taken+s.taken,est:a.est+s.est,after:a.after+s.after}),{sold:0,taken:0,est:0,after:0});
   return tbl(["Macchina","Venduto contanti","Ritirato","Dovrebbero esserci","Ultimo ritiro","Venduto dopo"],A.map(s=>`<tr${kx(machSpec(s.k))}><td><i class="dot" style="background:${MCOL[s.k]}"></i>Macchina ${s.m}</td><td class="n">${num.format(s.sold)}</td><td class="n">${num.format(s.taken)}</td><td class="n"><span class="lk"><b>${num.format(s.est)}</b></span></td><td class="d">${fdate(s.last)||"—"}</td><td class="n">${num.format(s.after)}</td></tr>`).concat([`<tr><td><b>Totale</b></td><td class="n">${num.format(T.sold)}</td><td class="n">${num.format(T.taken)}</td><td class="n"><b>${num.format(T.est)}</b></td><td></td><td class="n">${num.format(T.after)}</td></tr>`]));}
 
 /* ---------- pagina Macchine ---------- */
 function machKpis(s,f){const t=tot(vIdx(Object.assign({},f,{mac:s.k})));
-  return `<div class="kpis"><div class="kpi main"${kx(cashNowSpec())}><span>Contanti dentro ora (stima)</span><b>${eur.format(s.est)}</b><small>venduto ${num.format(s.sold)} − ritirato ${num.format(s.taken)}</small></div>
+  return `<div class="kpis"><div class="kpi main"${kx(cashNowSpec())}><span>Contanti dentro ora (stima)</span><b>${eur.format(s.est)}</b><small>${s.fondo?"fondo contato "+fdate(s.fondo.d)+" "+num.format(s.fondo.eur)+" + venduto dopo":"venduto "+num.format(s.sold)+" − ritirato "+num.format(s.taken)}</small></div>
   <div class="kpi"${kx(s.last?{sheet:"Ritiri macchine",f:r=>r[0]===s.last&&String(r[1])===s.m,t:"Ultimo ritiro"}:null)}><span>Ultimo ritiro</span><b style="font-size:18px">${s.last?fdate(s.last):"—"}</b><small>${s.last?e2(s.lastAmt)+" · poi venduti "+e2(s.after)+" in contanti":""}</small></div>
   <div class="kpi"><span>Venduto nel periodo</span><b>${eur.format(t.v)}</b><small>${t.n} pezzi · contanti ${num.format(t.cash)} · carta ${num.format(t.card)}</small></div></div>`;}
 function machHtml(){
