@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="robots" content="noindex,nofollow">
-<script src="ps-db.js?v=codice1"></script>
+<script src="ps-db.js?v=live1"></script>
 <script>
 /* Conti H24 dentro il gestionale: i dati si salvano su Supabase (docs conti/dati e conti/vado), solo per chi è entrato. */
 (function(){
@@ -1006,6 +1006,19 @@ applyFix0412b(DATA); applyFix0412c(DATA);
 render();
 loadData();
 loadVado();
+/* Aggiornamento live (07/12/2026): ogni 30 secondi, e quando si torna sulla pagina, rilegge da Supabase
+   le vendite Vado (conti/vado) e i conti (conti/dati). Non tocca nulla mentre è aperta una scheda o un modulo. */
+let LIVE_V='', LIVE_D='', LIVE_T=0;
+async function liveRefresh(){
+  if(document.hidden || !document.getElementById("dlg").hidden) return;
+  try{ let ch=false;
+    const rv=await fetch("vado.json",{cache:"no-store"}); if(rv.ok){ const t=await rv.text(); if(t&&t!==LIVE_V){ const first=!LIVE_V; LIVE_V=t; if(!first){ const d=JSON.parse(t); if(d&&d.days&&d.d){ VADO=d; ch=true; } } } }
+    const rd=await fetch("data.json",{cache:"no-store"}); if(rd.ok){ const t=await rd.text(); if(t&&t!==LIVE_D){ const first=!LIVE_D; LIVE_D=t; if(!first){ const d=JSON.parse(t); if(d&&d.Spese){ DATA=d; if(!DATA.Parametri) DATA.Parametri=JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); ch=true; } } } }
+    LIVE_T=Date.now(); if(ch){ const y=window.scrollY; render(); window.scrollTo(0,y); setSt("Aggiornato alle "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+"."); }
+  }catch(e){} }
+setTimeout(liveRefresh, 4000);
+setInterval(liveRefresh, 30000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && Date.now()-LIVE_T>5000) liveRefresh(); });
 </script>
 
 </body></html>

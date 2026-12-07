@@ -92,6 +92,14 @@
     }).subscribe();
     async function leggiDoc(p){ const {data,error}=await sb.from('docs').select('data').eq('path',p).maybeSingle(); if(error) throw error; if(data) cache[p]=data.data; else delete cache[p]; }
     async function leggiCol(c){ let da=0; for(;;){ const {data,error}=await sb.from('docs').select('path,data').eq('coll',c).range(da,da+999); if(error) throw error; data.forEach(r=>cache[r.path]=r.data); if(data.length<1000) break; da+=1000; } }
+    // Riallineamento (07/12/2026): sul telefono la connessione live cade quando l'app va in secondo piano.
+    // Al ritorno sulla pagina, e comunque ogni 2 minuti, rilegge tutto quello che la pagina sta guardando.
+    let ultimoRiall=Date.now();
+    async function riallinea(){ if(document.hidden) return; ultimoRiall=Date.now();
+      for(const p of Object.keys(docSubs)) if((docSubs[p]||[]).length){ try{ const prima=JSON.stringify(cache[p]); await leggiDoc(p); if(JSON.stringify(cache[p])!==prima) avvisa(p); }catch(_){} }
+      for(const c of Object.keys(colSubs)) if((colSubs[c]||[]).length){ try{ const prima=JSON.stringify(snapCol(c).docs.map(x=>[x.id,x.data()])); for(const k of Object.keys(cache)) if(k.split('/')[0]===c) delete cache[k]; await leggiCol(c); if(JSON.stringify(snapCol(c).docs.map(x=>[x.id,x.data()]))!==prima) (colSubs[c]||[]).forEach(f=>{try{f(snapCol(c))}catch(_){}}); }catch(_){} } }
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden && Date.now()-ultimoRiall>15000) riallinea(); });
+    setInterval(riallinea,120000);
     function doc(p){ return {
       id:p.split('/')[1],
       onSnapshot(cb,err){ (docSubs[p]=docSubs[p]||[]).push(cb); leggiDoc(p).then(()=>cb(snapDoc(p)),e=>err&&err(e)); return ()=>{ docSubs[p]=(docSubs[p]||[]).filter(f=>f!==cb); }; },
