@@ -184,6 +184,7 @@ th{font:800 12px var(--body)}
   <h1>Pop Stop H24</h1>
   <div class="sub">Enjoy Market S.R.L. · dati dalla chat WhatsApp, dai conti a mano e da Vado</div>
   <div class="sub">Tocca qualsiasi numero, riquadro o riga per vedere da dove viene.</div>
+  <button type="button" id="pdfBtn" onclick="riepilogoPdf()" style="margin-top:10px;background:#0A8A8C;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:700 15px var(--body);cursor:pointer">📄 Scarica riepilogo PDF (aggiornato adesso)</button>
 </header>
 <div class="bar">
   <div class="tabs" id="tabs" role="tablist"></div>
@@ -435,6 +436,65 @@ window.spSoc=async function(k,az){ k=decodeURIComponent(k); const r=DATA.Spese.r
   else if(az==="cassa"){ DATA.StatoSoci[k]={s:"chiusa",come:"cassa",il:todayIso()}; CI.push([todayIso(),"Rimborso socio","Rimborso a "+nome+" dalla cassa contanti: "+r[2],r[1],tag]); setPar(K.cont,PV(K.cont)-r[1]); try{sortSheet("Cassa e incassi");}catch(e){} }
   else DATA.StatoSoci[k]={s:az,il:todayIso()};
   await save(); render(); };
+/* Riepilogo semplice in PDF, generato al momento con i dati vivi della pagina (html2pdf da cdnjs). */
+function ripHtml(){
+  const T="#0A8A8C",Y="#FFD23F",L="#E6F4F4",D="#173B3C", e=v=>eur.format(v||0), oggi=todayIso(), ora=new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+  const tbx=(rows,tot)=>`<table style="width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:13px">${rows.map((r,i)=>`<tr style="background:${i===0?T:(tot&&i===rows.length-1)?Y:(i%2?"#fff":L)};color:${i===0?"#fff":D};font-weight:${i===0||(tot&&i===rows.length-1)?700:400}">${r.map((c,j)=>`<td style="padding:6px 8px;border:1px solid ${T};text-align:${j?"right":"left"}">${c}</td>`).join("")}</tr>`).join("")}</table>`;
+  const h2=t=>`<div style="background:${T};color:#fff;font-weight:700;font-size:17px;padding:7px 10px;margin:14px 0 8px;border-radius:4px">${t}</div>`;
+  const ul=a=>`<ul style="margin:4px 0 8px 18px;padding:0">${a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("")}</ul>`;
+  const pb='<div class="html2pdf__page-break"></div>';
+  // vendite per mese
+  const V=VADO, M={}; for(let i=0;i<V.d.length;i++){ const d=V.days[V.d[i]]; if(d<"2026-09-10"||V.o[i]!==1) continue; const k=d.slice(0,7); M[k]=M[k]||{n:0,t:0,c:0,last:d}; M[k].n++; M[k].t+=V.v[i]/100; if(!V.c[i]) M[k].c+=V.v[i]/100; if(d>M[k].last) M[k].last=d; }
+  const mk=Object.keys(M).sort(), tt=mk.reduce((a,k)=>a+M[k].t,0), tn=mk.reduce((a,k)=>a+M[k].n,0), tc=mk.reduce((a,k)=>a+M[k].c,0);
+  const mName=k=>{const m=MESI[+k.slice(5)-1]; return m[0].toUpperCase()+m.slice(1)+(k==="2026-09"?" (dal 10)":(k===mk[mk.length-1]?" (fino al "+(+M[k].last.slice(8))+")":""));};
+  const best=mk.slice().sort((a,b)=>M[b].t-M[a].t)[0];
+  // spese
+  const SP=DATA.Spese.rows.filter(r=>r[4]!=="Finanziamento"), C={}; SP.forEach(r=>C[r[4]]=(C[r[4]]||0)+r[1]); const ck=Object.keys(C).sort((a,b)=>C[b]-C[a]), stot=SP.reduce((a,r)=>a+r[1],0);
+  // fondo
+  const F=DATA.Scadenze.rows.filter(r=>/Fondo/.test(r[1])&&r[0]>=oggi).sort((a,b)=>a[0].localeCompare(b[0])), fr=PV(K.rata);
+  const fpag=20-F.length;
+  // soldi
+  const liq=PV(K.conto)+PV(K.cont)+PV(K.spic), mac=allMach(), inMac=mac.reduce((a,s)=>a+s.est,0);
+  const att=DATA["Cassa e incassi"].rows.filter(r=>r[1]==="Atteso"), attT=att.reduce((a,r)=>a+(+r[3]||0),0);
+  const SPc=DATA.Spiccioli?DATA.Spiccioli.rows.filter(r=>(+r[2]||0)>0).map(r=>(r[1]!=null?r[1]+" da "+r[0]:eur.format(r[2])+" misti")).join(", "):"";
+  // ultimo ritiro
+  const RR=DATA["Ritiri macchine"].rows, ld=RR.map(r=>r[0]).sort().pop(), LR=RR.filter(r=>r[0]===ld);
+  // debiti
+  const c=SET(), pa=spNuove().filter(r=>stSp(r)==="aperta"), ps=saldiDi(pa);
+  const rem=(DATA["Da ricordare"]?DATA["Da ricordare"].rows:[]).map(r=>esc(r[1]));
+  let h=`<div style="font-family:Arial,Helvetica,sans-serif;color:${D};width:720px;font-size:13.5px;line-height:1.45">
+  <div style="font-size:28px;font-weight:800;color:${T}">Pop Stop h24 – Casavatore</div>
+  <div style="font-size:15px;color:${T};margin-bottom:6px">Tutto il negozio spiegato semplice · aggiornato al ${fdate(oggi)} alle ${ora}</div>`;
+  h+=h2("1. Che cos'è il negozio")+ul(["È un negozio <b>sempre aperto</b>, giorno e notte, in viale Guglielmo Marconi 79/81 a Casavatore.","Ha aperto il <b>10 settembre 2026</b>.","Non c'è un commesso: ci sono <b>4 macchinette</b> (41, 42, 43 e 44) con snack, bevande e cose utili, e <b>1 macchina del caffè</b>.","Si può ordinare a casa con <b>Glovo, Just Eat, Deliveroo e Alfonsino</b>.","Il negozio è di <b>3 soci</b>: Andrea Barra, Gianluca Bernini e Andrea Pizza (Russo). Ognuno ha un terzo."]);
+  h+=h2("2. Quanto abbiamo venduto con le macchinette")+tbx([["Mese","Acquisti","Incasso"]].concat(mk.map(k=>[mName(k),M[k].n.toLocaleString("it-IT"),e(M[k].t)])).concat([["Totale",tn.toLocaleString("it-IT"),e(tt)]]),1)+
+     `<p>Circa <b>${Math.round(tc/tt*10)} soldi su 10</b> arrivano in contanti, gli altri con la carta (arrivano in banca il mese dopo). Il mese migliore è stato <b>${MESI[+best.slice(5)-1]}</b>. Il delivery è a parte.</p>`+pb;
+  h+=h2("3. Quanto abbiamo speso")+`<p>Da quando abbiamo preso il locale a oggi, senza le rate del finanziamento:</p>`+tbx([["Per cosa","Quanto"]].concat(ck.map(k=>[esc(k),e(C[k])])).concat([["Totale",e(stot)]]),1)+
+     `<p>Tanti di questi soldi sono serviti <b>una volta sola</b> per aprire (lavori, banco, macchina del caffè). Ogni mese invece si spende per merce, affitto, pulizie e luce.</p>`;
+  h+=h2("4. Il finanziamento (Fondo regionale)")+ul(["Con questo prestito abbiamo comprato <b>7 macchine</b>.","Va restituito in <b>20 rate</b> da <b>"+e(fr)+"</b>.","Ne abbiamo pagate <b>"+fpag+"</b>. Ne mancano <b>"+F.length+"</b>, in tutto <b>"+e(F.length*fr)+"</b>.",F.length?"<b>La prossima scade il "+fdate(F[0][0])+".</b>":"Finito!"])+pb;
+  h+=h2("5. Quanti soldi abbiamo adesso")+tbx([["Dove","Quanto"],["Conto in banca Enjoy Market",e(PV(K.conto))],["Banconote (contanti)",e(PV(K.cont))],["Monete (spiccioli)",e(PV(K.spic))],["Totale da usare",e(liq)]],1)+
+     ul(["Dentro le macchinette ci sono circa <b>"+e(inMac)+"</b> (monete per il resto più le vendite in contanti dopo l'ultimo ritiro).",attT?"Devono ancora arrivare in banca circa <b>"+e(attT)+"</b> (carte e delivery).":"Non ci sono soldi in attesa."])+(SPc?`<p style="font-size:12px;color:#4A6566">Le monete sono: ${SPc}.</p>`:"");
+  h+=h2("6. L'ultimo ritiro ("+fdate(ld)+")")+tbx([["Macchina","Banconote","Monete","Totale"]].concat(LR.map(r=>[esc(r[1]),r[2]!=null?num.format(r[2]):"–",r[3]!=null?num.format(r[3]):"–",e(ritAmt(r))])).concat([["Totale",num.format(LR.reduce((a,r)=>a+(+r[2]||0),0)),num.format(LR.reduce((a,r)=>a+(+r[3]||0),0)),e(LR.reduce((a,r)=>a+ritAmt(r),0))]]),1);
+  h+=`<p style="font-size:12px;color:#4A6566">Soldi che adesso dovrebbero esserci in ogni macchina: ${mac.map(s=>s.m+": "+e(s.est)).join(" · ")}.</p>`+pb;
+  h+=h2("7. I conti tornano?")+`<p><b>Sì.</b> Il 07/12 abbiamo controllato tutto dal primo giorno: le macchine dicevano 8.813,30 € in contanti, i soldi davvero usciti erano 8.732,80 €. Differenza 80,50 € in 3 mesi (meno di 1 su 100): prove, resti ed errori. Da allora le monete nelle macchine sono contate: al prossimo ritiro <b>banconote + monete ritirate + monete rimaste</b> deve fare circa quanto scritto sopra al punto 6.</p>`;
+  h+=h2("8. Chi deve dare soldi a chi")+`<p>Andrea Barra ha pagato di tasca sua ${c.n} rate del finanziamento. Ognuno ne deve un terzo:</p>`+tbx([["Chi","A chi","Quanto"],["Russo","Andrea Barra",e(c.R)],["Gianluca","Andrea Barra",e(c.G)],["Totale ad Andrea Barra","",e(c.A)]],1)+
+     (pa.length?`<p><b>Spese nuove ancora aperte</b> pagate di tasca: ${pa.map(r=>esc(r[2])+" "+e(r[1])+" ("+(SOCI.find(x=>x[0]===r[3])||[0,""])[1]+")").join(", ")}. Totale ${e(ps.tot)}, cioè ${e(ps.q)} a testa. Nel gestionale c'è un tasto per chiuderle con la cassa, segnarle pareggiate o aggiungerle ai debiti.</p>`:`<p>Le spese nuove dei soci sono tutte sistemate ✔</p>`)+pb;
+  h+=h2("9. Cosa fa il computer da solo")+ul(["Ogni <b>10 minuti</b> legge le vendite delle macchine (Vado) e aggiorna i conti.","La pagina dei <b>Conti</b> si aggiorna da sola mentre la guardi.","Due volte al giorno porta vendite e fatture in <b>Fatture in Cloud</b>.","Ogni giorno programma un <b>video</b> per i social alle 18:00.","Aggiorna sul <b>sito</b> i prodotti che ci sono nelle macchine.","Ogni mattina fa un <b>controllo</b> e il lunedì un <b>riepilogo della settimana</b>.","Prepara la <b>lista della spesa</b> nel gestionale."]);
+  const todo=[];
+  if(F.length) todo.push("Pagare la rata del finanziamento entro il <b>"+fdate(F[0][0])+"</b> ("+e(fr)+").");
+  DATA.Scadenze.rows.filter(r=>!/Fondo/.test(r[1])&&r[0]>=oggi.slice(0,8)+"01"&&r[0]<=oggi.slice(0,5)+"12-31").forEach(r=>todo.push(esc(r[1])+(r[2]?" ("+e(r[2])+")":"")+" – "+fdate(r[0])));
+  if(pa.length) todo.push("Decidere cosa fare con le <b>"+pa.length+" spese nuove</b> dei soci.");
+  rem.forEach(x=>todo.push(x));
+  h+=h2("10. Cose da fare e da ricordare")+ul(todo.length?todo:["Niente di urgente."]);
+  h+=`<div style="background:${Y};font-weight:700;padding:8px 10px;margin-top:10px;border-radius:4px">Al prossimo ritiro contate i soldi tirati fuori e anche le monete che restano dentro: così il controllo è perfetto.</div>
+  <div style="margin-top:14px;font-size:11px;color:${T}">Pop Stop h24 · Enjoy Market S.r.l. · riepilogo del ${fdate(oggi)} ore ${ora} · solo per i soci</div></div>`;
+  return h; }
+window.riepilogoPdf=async function(){ const b=document.getElementById("pdfBtn"), t=b.textContent; b.disabled=true; b.textContent="⏳ Preparo il PDF…";
+  try{
+    if(!window.html2pdf) await new Promise((ok,ko)=>{const sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"; sc.onload=ok; sc.onerror=ko; document.head.appendChild(sc);});
+    const box=document.createElement("div"); box.innerHTML=ripHtml();
+    await html2pdf().set({margin:[10,12,12,12],filename:"Riepilogo_PopStop_"+todayIso()+".pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","avoid-all"]}}).from(box.firstElementChild).save();
+  }catch(x){ alert("Non sono riuscito a creare il PDF: "+(x&&x.message||x)); }
+  b.disabled=false; b.textContent=t; };
 async function loadData(){
   try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA)+applyFix1207c(DATA)+applyFix1207d(DATA)+applyFix1207e(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
   try{ const ls = localStorage.getItem("popstop-data"); if(ls){ const d = JSON.parse(ls); if(d && d.Spese){ DATA = d; ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA)+applyFix1207c(DATA)+applyFix1207d(DATA)+applyFix1207e(DATA); render(); setSt("Dati salvati su questo dispositivo."); if(fx) saveWhenReady(); } } }catch(e){}
