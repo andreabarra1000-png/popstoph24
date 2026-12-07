@@ -409,12 +409,12 @@ function applyFix1207e(d){ const r=d["Cassa e incassi"].rows.find(r=>r[1]==="Ref
 const SOCI=[["Andrea Barra","Andrea"],["Gianluca Bernini","Gianluca"],["Andrea Pizza (Russo)","Russo"]];
 function PAREG(){ const SP=DATA.Spese.rows.filter(r=>r[0]>"2026-12-04"&&r[4]!=="Finanziamento"&&SOCI.some(s=>s[0]===r[3]));
   const RB=DATA["Cassa e incassi"].rows.filter(r=>r[1]==="Rimborso socio"&&r[0]>"2026-12-04");
-  const tot=r2(SP.reduce((a,r)=>a+r[1],0)), q=r2(tot/3);
+  const tot=r2(SP.reduce((a,r)=>a+r[1],0)), rimbTot=r2(RB.reduce((a,r)=>a+(+r[3]||0),0)), q=r2((tot-rimbTot)/3);
   const P=SOCI.map(([n,b])=>{const pag=r2(SP.filter(r=>r[3]===n).reduce((a,r)=>a+r[1],0)), rimb=r2(RB.filter(r=>(r[2]||"").includes(b)).reduce((a,r)=>a+(+r[3]||0),0)); return {n,b,pag,rimb,saldo:r2(pag-rimb-q)};});
-  return {SP,tot,q,P,rimbTot:r2(RB.reduce((a,r)=>a+(+r[3]||0),0))}; }
+  return {SP,tot,q,P,rimbTot}; }
 function paregHtml(){ const c=PAREG(); if(!c.SP.length) return "";
   const da=c.P.filter(p=>p.saldo<-0.005), a=c.P.filter(p=>p.saldo>0.005);
-  return `<h3 class="xh">Spese nuove dopo il 04/12 (da dividere per 3)</h3><p class="sub">${c.SP.length} spese pagate di tasca per ${eur.format(c.tot)}: ${eur.format(c.q)} a testa.${c.rimbTot?" Rimborsi dalla cassa già fatti: "+eur.format(c.rimbTot)+".":""} Il modo più semplice: chi ha anticipato si riprende la sua parte dalla cassa contanti (segnalo in Cassa e incassi come «Rimborso socio»).</p>`+
+  return `<h3 class="xh">Spese nuove dopo il 04/12 (da dividere per 3)</h3><p class="sub">${c.SP.length} spese pagate di tasca per ${eur.format(c.tot)}; non ancora rimborsate dalla cassa: ${eur.format(r2(c.q*3))}, cioè ${eur.format(c.q)} a testa.${c.rimbTot?" Rimborsi dalla cassa già fatti: "+eur.format(c.rimbTot)+".":""} Il modo più semplice: chi ha anticipato si riprende la sua parte dalla cassa contanti (segnalo in Cassa e incassi come «Rimborso socio»).</p>`+
    tbl(["Socio","Ha pagato","Rimborsato dalla cassa","Quota (÷3)","Saldo"],c.P.map(p=>`<tr${kx(sp("Spese pagate da "+p.n+" dopo il 04/12",r=>r[0]>"2026-12-04"&&r[3]===p.n))}><td>${esc(p.b)}</td><td class="n">${num.format(p.pag)}</td><td class="n">${num.format(p.rimb)}</td><td class="n">${num.format(c.q)}</td><td class="n"><b class="${p.saldo<0?"neg":""}">${p.saldo>0?"+":""}${num.format(p.saldo)}</b></td></tr>`))+
    `<p class="sub">${a.length?a.map(p=>p.b+" deve ricevere "+eur.format(p.saldo)).join(", ")+"; "+da.map(p=>p.b+" deve dare "+eur.format(-p.saldo)).join(", ")+". Oppure: rimborsare dalla cassa comune "+c.P.filter(p=>p.pag-p.rimb>0.005).map(p=>eur.format(r2(p.pag-p.rimb))+" a "+p.b).join(" e ")+" e i conti tornano pari.":"Tutto pari."}</p>`; }
 async function loadData(){
