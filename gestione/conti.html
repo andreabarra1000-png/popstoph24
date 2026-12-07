@@ -221,7 +221,8 @@ const K={conto:"Saldo conto Enjoy Market",spic:"Spiccioli",cont:"Contanti",rata:
 const PV = k => { const r = (DATA.Parametri||{rows:[]}).rows.find(r=>r[0]===k); return r ? (+r[1]||0) : 0; };
 const r2 = v => Math.round(v*100)/100;
 function SET(){const rata=PV(K.rata),n=PV(K.nrate),rs=r2(rata*n/3),x=PV(K.x),q7=PV(K.q7);
-  return {rata,n,rs,x,q7,R:r2(rs+x),G:r2(rs-x-q7),A:r2(2*rs-q7)};}
+  const z=(typeof RESID==="function")?RESID():{A:0,G:0,R:0,tot:0,n:0};
+  return {rata,n,rs,x,q7,z,R:r2(rs+x-z.R),G:r2(rs-x-q7-z.G),A:r2(2*rs-q7+z.A)};}
 const prm = k => ({rec:["Parametri", DATA.Parametri.rows.findIndex(r=>r[0]===k)]});
 function specFondo(){const c=SET();return {t:"Rate del Fondo regionale: quota di ciascuno",s:"Le rate pagate da Andrea Barra di tasca sua: dato di Andrea, non verificabile in chat. Importo e numero di rate si cambiano nella scheda Parametri.",
   lines:[["Rate pagate da Barra",c.n,"",prm(K.nrate)],["Importo di una rata",c.rata,"",prm(K.rata)],["Totale pagato da Barra",r2(c.rata*c.n),""],["Un terzo a testa",c.rs,"Anche Barra ha la sua quota"],["Russo deve a Barra",c.rs,"Non ancora versato"],["Gianluca deve a Barra",c.rs,"Non ancora versato"]],
@@ -229,11 +230,12 @@ function specFondo(){const c=SET();return {t:"Rate del Fondo regionale: quota di
 function specRussoG(){const c=SET();return {t:"Russo deve a Gianluca "+num.format(c.x)+" €",s:"Gianluca ha già pagato ad Andrea Barra la parte di spese di Russo, quindi ora Russo la deve a Gianluca. Cifre dai conti a mano di Andrea.",
   lines:[["Periodo fino al 04/08",97,"Conti a mano"],["Periodo 10/08 – 11/09",1065.44,"Conti a mano"],["Periodo 14/09 – 02/10",1598.30,"Comprende la quota di Russo della rata 7 del Fondo, anticipata da Gianluca",sp("Rata 7 del Fondo",r=>/rata n\. 7/.test(r[2]))],["Periodo 02/10 – 13/10",1059.68,"Conti a mano"],["Differenza confermata da Andrea",92,"02/12"],["= Totale usato nei conti",c.x,"Si cambia nella scheda Parametri",prm(K.x)]]};}
 function specSpeseSoci(){const c=CALC();return {t:"Spese anticipate dai soci",lines:[["Andrea Barra",c.A,"",sp("Spese pagate da Andrea Barra",r=>r[3]==="Andrea Barra")],["«Non indicato» attribuite a Barra",c.ND,"Da confermare",sp("Spese «Non indicato»",isND)],["Gianluca Bernini",c.G,"Senza la rata 7 del Fondo",sp("Spese pagate da Gianluca Bernini (senza rata 7)",r=>r[3]==="Gianluca Bernini"&&r[4]!=="Finanziamento")],["Andrea Pizza (Russo)",c.R,"",sp("Spese pagate da Russo",isR)],["Totale",c.tot,""],["Quota a testa (÷ 3)",c.q,""]]};}
-function specSaldoR(){const c=SET();return {t:"Russo versa ad Andrea Barra "+num.format(c.R)+" €",lines:[["Un terzo delle rate del Fondo pagate da Barra",c.rs,"",specFondo()],["+ Spese di Russo coperte da Gianluca",c.x,"Compensazione: Russo paga a Barra invece che a Gianluca",specRussoG()],["= Totale",c.R,""]]};}
+function specSaldoR(){const c=SET();return {t:"Russo versa ad Andrea Barra "+num.format(c.R)+" €",lines:[["Un terzo delle rate del Fondo pagate da Barra",c.rs,"",specFondo()],["+ Spese di Russo coperte da Gianluca",c.x,"Compensazione: Russo paga a Barra invece che a Gianluca",specRussoG()]].concat(c.z.n?[["− Spese nuove aggiunte ai residui",-c.z.R,"Saldo di Russo sulle spese dopo il 04/12 messe ai residui"]]:[]).concat([["= Totale",c.R,""]])};}
 function specSaldoG(){const c=SET();const L=[["Un terzo delle rate del Fondo pagate da Barra",c.rs,"",specFondo()],["− Quanto Russo deve a Gianluca",-c.x,"Lo incassa tramite Russo",specRussoG()]];
   if(c.q7) L.push(["− Quota rata 7 di Andrea",-c.q7,"Andrea la deve a Gianluca",prm(K.q7)]);
+  if(c.z.n) L.push(["− Spese nuove aggiunte ai residui",-c.z.G,"Saldo di Gianluca sulle spese dopo il 04/12 messe ai residui"]);
   L.push(["= Totale",c.G,""]); return {t:"Gianluca versa ad Andrea Barra "+num.format(c.G)+" €",lines:L};}
-function specSaldoA(){const c=SET();return {t:"Andrea Barra deve ricevere "+num.format(c.A)+" €",s:"Le spese tra Barra e gli altri sono già pareggiate: restano le rate del Fondo.",lines:[["Da Russo",c.R,"",specSaldoR()],["Da Gianluca",c.G,"",specSaldoG()],["= Totale",c.A,"",specFondo()]]};}
+function specSaldoA(){const c=SET();return {t:"Andrea Barra deve ricevere "+num.format(c.A)+" €",s:"Le spese tra Barra e gli altri sono già pareggiate: restano le rate del Fondo.",lines:[["Da Russo",c.R,"",specSaldoR()],["Da Gianluca",c.G,"",specSaldoG()],["= Totale",c.A,"",specFondo()]].concat(c.z.n?[["di cui spese nuove aggiunte ai residui",c.z.A,c.z.n+" spese dopo il 04/12"]]:[])};}
 function specConto(){return {t:"Conto Enjoy Market: "+num.format(PV(K.conto))+" €",s:"Il conto contiene anche operazioni non di Pop Stop: non va riconciliato.",
   lines:[["Saldo del conto",PV(K.conto),"Si aggiorna nella scheda Parametri",prm(K.conto)]],
   more:[S_("Cassa e incassi",r=>r[1]==="Versamento"||/accreditati in banca/.test(r[2]),"Entrate note sul conto"),sp("Spese pagate dal conto",r=>/^Banca/.test(r[3]))]};}
@@ -405,18 +407,34 @@ function applyFix1207e(d){ const r=d["Cassa e incassi"].rows.find(r=>r[1]==="Ref
   r[2]="Prove, refill monete, errori e resti delle macchine 41–44 (dal 10/09 al 07/12)"; r[3]=129.8;
   r[4]="49,30 di spiccioli del negozio messi nelle macchine tra il 02 e il 07/12 + 80,50 di differenza tra vendite in contanti Vado (8.813,30) e soldi usciti dalle macchine (ritirato 8.561,40 + fondo rimasto 465,70 − monete messe dentro 294,30 = 8.732,80). Confermato da Andrea il 07/12: prove, test, errori e resti. Non è una spesa";
   return 1; }
-/* Spese pagate di tasca dai soci DOPO il pareggio del 04/12: si dividono per 3. Un rimborso dalla cassa si segna in Cassa e incassi con Tipo «Rimborso socio» e il nome nella descrizione. */
+/* Spese pagate di tasca dai soci DOPO il pareggio del 04/12. Ognuna ha uno stato (DATA.StatoSoci): aperta (si divide per 3 qui),
+   chiusa (rimborsata dalla cassa comune o pareggiata a mano) oppure ai residui (entra nei debiti grandi tra soci). */
 const SOCI=[["Andrea Barra","Andrea"],["Gianluca Bernini","Gianluca"],["Andrea Pizza (Russo)","Russo"]];
-function PAREG(){ const SP=DATA.Spese.rows.filter(r=>r[0]>"2026-12-04"&&r[4]!=="Finanziamento"&&SOCI.some(s=>s[0]===r[3]));
-  const RB=DATA["Cassa e incassi"].rows.filter(r=>r[1]==="Rimborso socio"&&r[0]>"2026-12-04");
-  const tot=r2(SP.reduce((a,r)=>a+r[1],0)), rimbTot=r2(RB.reduce((a,r)=>a+(+r[3]||0),0)), q=r2((tot-rimbTot)/3);
-  const P=SOCI.map(([n,b])=>{const pag=r2(SP.filter(r=>r[3]===n).reduce((a,r)=>a+r[1],0)), rimb=r2(RB.filter(r=>(r[2]||"").includes(b)).reduce((a,r)=>a+(+r[3]||0),0)); return {n,b,pag,rimb,saldo:r2(pag-rimb-q)};});
-  return {SP,tot,q,P,rimbTot}; }
-function paregHtml(){ const c=PAREG(); if(!c.SP.length) return "";
-  const da=c.P.filter(p=>p.saldo<-0.005), a=c.P.filter(p=>p.saldo>0.005);
-  return `<h3 class="xh">Spese nuove dopo il 04/12 (da dividere per 3)</h3><p class="sub">${c.SP.length} spese pagate di tasca per ${eur.format(c.tot)}; non ancora rimborsate dalla cassa: ${eur.format(r2(c.q*3))}, cioè ${eur.format(c.q)} a testa.${c.rimbTot?" Rimborsi dalla cassa già fatti: "+eur.format(c.rimbTot)+".":""} Il modo più semplice: chi ha anticipato si riprende la sua parte dalla cassa contanti (segnalo in Cassa e incassi come «Rimborso socio»).</p>`+
-   tbl(["Socio","Ha pagato","Rimborsato dalla cassa","Quota (÷3)","Saldo"],c.P.map(p=>`<tr${kx(sp("Spese pagate da "+p.n+" dopo il 04/12",r=>r[0]>"2026-12-04"&&r[3]===p.n))}><td>${esc(p.b)}</td><td class="n">${num.format(p.pag)}</td><td class="n">${num.format(p.rimb)}</td><td class="n">${num.format(c.q)}</td><td class="n"><b class="${p.saldo<0?"neg":""}">${p.saldo>0?"+":""}${num.format(p.saldo)}</b></td></tr>`))+
-   `<p class="sub">${a.length?a.map(p=>p.b+" deve ricevere "+eur.format(p.saldo)).join(", ")+"; "+da.map(p=>p.b+" deve dare "+eur.format(-p.saldo)).join(", ")+". Oppure: rimborsare dalla cassa comune "+c.P.filter(p=>p.pag-p.rimb>0.005).map(p=>eur.format(r2(p.pag-p.rimb))+" a "+p.b).join(" e ")+" e i conti tornano pari.":"Tutto pari."}</p>`; }
+const kSp=r=>[r[0],r[1],r[2],r[3]].join("|");
+const stSp=r=>((DATA.StatoSoci||{})[kSp(r)]||{}).s||"aperta";
+const spNuove=()=>DATA.Spese.rows.filter(r=>r[0]>"2026-12-04"&&r[4]!=="Finanziamento"&&SOCI.some(s=>s[0]===r[3]));
+function saldiDi(L){ const tot=r2(L.reduce((a,r)=>a+r[1],0)), q=tot/3; const o={tot,q:r2(q),n:L.length};
+  SOCI.forEach(([n,b])=>{ o[b]=r2(L.filter(r=>r[3]===n).reduce((a,r)=>a+r[1],0)-q); }); return o; }
+function RESID(){ const s=saldiDi(spNuove().filter(r=>stSp(r)==="residui")); return {A:s.Andrea,G:s.Gianluca,R:s.Russo,tot:s.tot,n:s.n}; }
+function paregHtml(){ const L=spNuove(); if(!L.length) return "";
+  const ap=L.filter(r=>stSp(r)==="aperta"), c=saldiDi(ap), nome=n=>(SOCI.find(s=>s[0]===n)||[0,n])[1];
+  const lab={aperta:"⏳ aperta",chiusa:"✅ chiusa",residui:"➕ ai residui"};
+  let h=`<h3 class="xh">Spese nuove dei soci dopo il 04/12</h3><p class="sub">Per ogni spesa scegli: <b>✅ Chiudi con la cassa</b> (chi ha pagato si riprende i soldi dalla cassa contanti), <b>✔️ Già pareggiata</b> (sistemata a mano tra voi) oppure <b>➕ Ai residui</b> (si somma ai debiti tra soci qui sopra). Con ↩️ torna aperta.</p>`;
+  h+=tbl(["Data","Spesa","Pagata da","€","Stato",""],L.map(r=>{const k=encodeURIComponent(kSp(r)), st=stSp(r);
+    return `<tr><td class="d">${fdate(r[0])}</td><td>${esc(r[2])}</td><td>${esc(nome(r[3]))}</td><td class="n">${num.format(r[1])}</td><td>${lab[st]}</td><td style="white-space:nowrap">${st==="aperta"?`<button type="button" class="btn" onclick="spSoc('${k}','cassa')">✅ Chiudi con la cassa</button> <button type="button" class="btn" onclick="spSoc('${k}','chiusa')">✔️ Già pareggiata</button> <button type="button" class="btn" onclick="spSoc('${k}','residui')">➕ Ai residui</button>`:`<button type="button" class="btn" onclick="spSoc('${k}','aperta')">↩️</button>`}</td></tr>`;}));
+  if(ap.length){ const pos=SOCI.filter(([n,b])=>c[b]>0.005).map(([n,b])=>b+" riceve "+eur.format(c[b])), neg=SOCI.filter(([n,b])=>c[b]<-0.005).map(([n,b])=>b+" dà "+eur.format(-c[b]));
+    h+=`<p class="sub">Ancora aperte: ${ap.length} spese, ${eur.format(c.tot)} (${eur.format(c.q)} a testa). Se restassero così: ${pos.concat(neg).join(", ")}.</p>`; }
+  else h+=`<p class="sub">Tutte sistemate ✅</p>`;
+  const z=RESID(); if(z.n) h+=`<p class="sub">Aggiunte ai residui: ${z.n} spese, ${eur.format(z.tot)}. Già comprese nei riquadri qui sopra.</p>`;
+  return h; }
+window.spSoc=async function(k,az){ k=decodeURIComponent(k); const r=DATA.Spese.rows.find(x=>kSp(x)===k); if(!r) return;
+  DATA.StatoSoci=DATA.StatoSoci||{}; const CI=DATA["Cassa e incassi"].rows, nome=(SOCI.find(s=>s[0]===r[3])||[0,r[3]])[1], tag="spesa: "+k;
+  const ri=CI.findIndex(x=>x[1]==="Rimborso socio"&&x[4]===tag);
+  if(ri>=0){ setPar(K.cont,PV(K.cont)+(+CI[ri][3]||0)); CI.splice(ri,1); }
+  if(az==="aperta") delete DATA.StatoSoci[k];
+  else if(az==="cassa"){ DATA.StatoSoci[k]={s:"chiusa",come:"cassa",il:todayIso()}; CI.push([todayIso(),"Rimborso socio","Rimborso a "+nome+" dalla cassa contanti: "+r[2],r[1],tag]); setPar(K.cont,PV(K.cont)-r[1]); try{sortSheet("Cassa e incassi");}catch(e){} }
+  else DATA.StatoSoci[k]={s:az,il:todayIso()};
+  await save(); render(); };
 async function loadData(){
   try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA)+applyFix1207c(DATA)+applyFix1207d(DATA)+applyFix1207e(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
   try{ const ls = localStorage.getItem("popstop-data"); if(ls){ const d = JSON.parse(ls); if(d && d.Spese){ DATA = d; ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA)+applyFix1207c(DATA)+applyFix1207d(DATA)+applyFix1207e(DATA); render(); setSt("Dati salvati su questo dispositivo."); if(fx) saveWhenReady(); } } }catch(e){}
