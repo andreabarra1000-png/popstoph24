@@ -338,9 +338,22 @@ function applyFix1207(d){ const R=d["Ritiri macchine"]; if(!R||R.rows.some(r=>r[
   const sp=P&&P.find(r=>r[0]==="Spiccioli"); if(sp){ sp[1]=569.2; sp[2]="Al 07/12: 551,55 di monete del ritiro con Andrea (480,55 dalle macchine + 71 presi dal negozio) + 17,65 rimasti al negozio. Prima erano 137,95 (02/12): 71 + 17,65 = 88,65, gli altri 49,30 non risultano"; n++; }
   const ct=P&&P.find(r=>r[0]==="Contanti"); if(ct){ ct[1]=1045; ct[2]="Al 07/12: banconote del ritiro dalle macchine, con Andrea (41: 260, 42: 220, 43: 225, 44: 340)"; n++; }
   try{ sortSheet("Ritiri macchine"); }catch(e){} return n; }
+/* 07/12/2026 sera: altre voci comunicate da Andrea. */
+function applyFix1207b(d){ const S=d.Spese, R=d["Ritiri macchine"]; if(!S||S.rows.some(r=>r[2]==="Nutella cookies"&&r[0]==="2026-12-05")) return 0;
+  R.rows.push(["2026-12-05","43",65,null,"Banconote prese per comprare Nutella cookies (52,80) e patatine (12): restano 0,20"]);
+  S.rows.push(["2026-12-05",52.8,"Nutella cookies","Cassa contanti","Merce","Pagati con i 65 € presi dalla macchina 43"]);
+  S.rows.push(["2026-12-05",12,"Patatine","Cassa contanti","Merce","Senza fattura. Pagate con i 65 € presi dalla macchina 43"]);
+  S.rows.push(["2026-12-07",60,"Lina: pulizia","Gianluca Bernini","Pulizie e vigilanza","Comunicato da Andrea il 07/12; data di registrazione"]);
+  S.rows.push(["2026-12-07",30,"Geometra","Andrea Barra","Pratiche e insegna","Totale geometra 50 €: 30 Andrea + 20 Gianluca. Data di registrazione"]);
+  S.rows.push(["2026-12-07",20,"Geometra","Gianluca Bernini","Pratiche e insegna","Totale geometra 50 €: 30 Andrea + 20 Gianluca. Data di registrazione"]);
+  S.rows.push(["2026-12-07",14.1,"Buste spazzatura","Banca (conto Enjoy Market)","Pulizie e vigilanza","Pagate dal conto. Data di registrazione"]);
+  const P=d.Parametri&&d.Parametri.rows; let n=7;
+  const ct=P&&P.find(r=>r[0]==="Contanti"); if(ct){ ct[1]=1045.2; ct[2]="Al 07/12: banconote del ritiro dalle macchine, con Andrea (41: 260, 42: 220, 43: 225, 44: 340) + 0,20 avanzati dai 65 presi dalla 43 il 05/12"; n++; }
+  const co=P&&P.find(r=>r[0]==="Saldo conto Enjoy Market"); if(co&&co[1]===711.1){ co[1]=697; co[2]=(co[2]?co[2]+" — ":"")+"07/12: −14,10 buste spazzatura"; n++; }
+  try{ sortSheet("Spese"); sortSheet("Ritiri macchine"); }catch(e){} return n; }
 async function loadData(){
-  try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
-  try{ const ls = localStorage.getItem("popstop-data"); if(ls){ const d = JSON.parse(ls); if(d && d.Spese){ DATA = d; ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA); render(); setSt("Dati salvati su questo dispositivo."); if(fx) saveWhenReady(); } } }catch(e){}
+  try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
+  try{ const ls = localStorage.getItem("popstop-data"); if(ls){ const d = JSON.parse(ls); if(d && d.Spese){ DATA = d; ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA); render(); setSt("Dati salvati su questo dispositivo."); if(fx) saveWhenReady(); } } }catch(e){}
 }
 const DEF_PARAM = JSON.parse(JSON.stringify(DATA.Parametri));
 function sortSheet(name){ const S=DATA[name]; if(!/^(Data|Scadenza)$/.test(S.headers[0])) return;
@@ -1013,7 +1026,7 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="vfile"&&t.files&&t.files[0]) importVado(t.files[0]);
 });
 
-applyFix0412b(DATA); applyFix0412c(DATA); applyFix1207(DATA);
+applyFix0412b(DATA); applyFix0412c(DATA); applyFix1207(DATA); applyFix1207b(DATA);
 render();
 loadData();
 loadVado();
