@@ -481,7 +481,7 @@ function ripHtml(){
   h+=h2("9. Cosa fa il computer da solo")+ul(["Ogni <b>10 minuti</b> legge le vendite delle macchine (Vado) e aggiorna i conti.","La pagina dei <b>Conti</b> si aggiorna da sola mentre la guardi.","Due volte al giorno porta vendite e fatture in <b>Fatture in Cloud</b>.","Ogni giorno programma un <b>video</b> per i social alle 18:00.","Aggiorna sul <b>sito</b> i prodotti che ci sono nelle macchine.","Ogni mattina fa un <b>controllo</b> e il lunedì un <b>riepilogo della settimana</b>.","Prepara la <b>lista della spesa</b> nel gestionale."]);
   const todo=[];
   if(F.length) todo.push("Pagare la rata del finanziamento entro il <b>"+fdate(F[0][0])+"</b> ("+e(fr)+").");
-  DATA.Scadenze.rows.filter(r=>!/Fondo/.test(r[1])&&r[0]>=oggi.slice(0,8)+"01"&&r[0]<=oggi.slice(0,5)+"12-31").forEach(r=>todo.push(esc(r[1])+(r[2]?" ("+e(r[2])+")":"")+" – "+fdate(r[0])));
+  DATA.Scadenze.rows.filter(r=>!/Fondo/.test(r[1])&&((r[0]>=oggi&&(new Date(r[0])-new Date(oggi))/864e5<=45)||/DA PAGARE/.test(r[3]||""))).sort((x,y)=>x[0].localeCompare(y[0])).forEach(r=>todo.push(esc(r[1])+(r[2]?" ("+e(r[2])+")":"")+" – "+fdate(r[0])));
   if(pa.length) todo.push("Decidere cosa fare con le <b>"+pa.length+" spese nuove</b> dei soci.");
   rem.forEach(x=>todo.push(x));
   h+=h2("10. Cose da fare e da ricordare")+ul(todo.length?todo:["Niente di urgente."]);
