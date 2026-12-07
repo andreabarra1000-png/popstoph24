@@ -405,6 +405,18 @@ function applyFix1207e(d){ const r=d["Cassa e incassi"].rows.find(r=>r[1]==="Ref
   r[2]="Prove, refill monete, errori e resti delle macchine 41–44 (dal 10/09 al 07/12)"; r[3]=129.8;
   r[4]="49,30 di spiccioli del negozio messi nelle macchine tra il 02 e il 07/12 + 80,50 di differenza tra vendite in contanti Vado (8.813,30) e soldi usciti dalle macchine (ritirato 8.561,40 + fondo rimasto 465,70 − monete messe dentro 294,30 = 8.732,80). Confermato da Andrea il 07/12: prove, test, errori e resti. Non è una spesa";
   return 1; }
+/* Spese pagate di tasca dai soci DOPO il pareggio del 04/12: si dividono per 3. Un rimborso dalla cassa si segna in Cassa e incassi con Tipo «Rimborso socio» e il nome nella descrizione. */
+const SOCI=[["Andrea Barra","Andrea"],["Gianluca Bernini","Gianluca"],["Andrea Pizza (Russo)","Russo"]];
+function PAREG(){ const SP=DATA.Spese.rows.filter(r=>r[0]>"2026-12-04"&&r[4]!=="Finanziamento"&&SOCI.some(s=>s[0]===r[3]));
+  const RB=DATA["Cassa e incassi"].rows.filter(r=>r[1]==="Rimborso socio"&&r[0]>"2026-12-04");
+  const tot=r2(SP.reduce((a,r)=>a+r[1],0)), q=r2(tot/3);
+  const P=SOCI.map(([n,b])=>{const pag=r2(SP.filter(r=>r[3]===n).reduce((a,r)=>a+r[1],0)), rimb=r2(RB.filter(r=>(r[2]||"").includes(b)).reduce((a,r)=>a+(+r[3]||0),0)); return {n,b,pag,rimb,saldo:r2(pag-rimb-q)};});
+  return {SP,tot,q,P,rimbTot:r2(RB.reduce((a,r)=>a+(+r[3]||0),0))}; }
+function paregHtml(){ const c=PAREG(); if(!c.SP.length) return "";
+  const da=c.P.filter(p=>p.saldo<-0.005), a=c.P.filter(p=>p.saldo>0.005);
+  return `<h3 class="xh">Spese nuove dopo il 04/12 (da dividere per 3)</h3><p class="sub">${c.SP.length} spese pagate di tasca per ${eur.format(c.tot)}: ${eur.format(c.q)} a testa.${c.rimbTot?" Rimborsi dalla cassa già fatti: "+eur.format(c.rimbTot)+".":""} Il modo più semplice: chi ha anticipato si riprende la sua parte dalla cassa contanti (segnalo in Cassa e incassi come «Rimborso socio»).</p>`+
+   tbl(["Socio","Ha pagato","Rimborsato dalla cassa","Quota (÷3)","Saldo"],c.P.map(p=>`<tr${kx(sp("Spese pagate da "+p.n+" dopo il 04/12",r=>r[0]>"2026-12-04"&&r[3]===p.n))}><td>${esc(p.b)}</td><td class="n">${num.format(p.pag)}</td><td class="n">${num.format(p.rimb)}</td><td class="n">${num.format(c.q)}</td><td class="n"><b class="${p.saldo<0?"neg":""}">${p.saldo>0?"+":""}${num.format(p.saldo)}</b></td></tr>`))+
+   `<p class="sub">${a.length?a.map(p=>p.b+" deve ricevere "+eur.format(p.saldo)).join(", ")+"; "+da.map(p=>p.b+" deve dare "+eur.format(-p.saldo)).join(", ")+". Oppure: rimborsare dalla cassa comune "+c.P.filter(p=>p.pag-p.rimb>0.005).map(p=>eur.format(r2(p.pag-p.rimb))+" a "+p.b).join(" e ")+" e i conti tornano pari.":"Tutto pari."}</p>`; }
 async function loadData(){
   try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA)+applyFix1207c(DATA)+applyFix1207d(DATA)+applyFix1207e(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
   try{ const ls = localStorage.getItem("popstop-data"); if(ls){ const d = JSON.parse(ls); if(d && d.Spese){ DATA = d; ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA)+applyFix1207c(DATA)+applyFix1207d(DATA)+applyFix1207e(DATA); render(); setSt("Dati salvati su questo dispositivo."); if(fx) saveWhenReady(); } } }catch(e){}
@@ -483,6 +495,7 @@ function homeHtml(){
     <div class="kpi main"${kx(specSaldoA())}><span>Barra deve ricevere</span><b>${eur.format(SET().A)}</b><small>rate del Fondo non ancora versate</small></div>
     <div class="kpi"${kx(specSaldoR())}><span>Russo deve versare</span><b>${eur.format(SET().R)}</b><small>a Barra, compensando Gianluca</small></div>
     <div class="kpi"${kx(specSaldoG())}><span>Gianluca deve versare</span><b>${eur.format(SET().G)}</b><small>a Barra, al netto di Russo</small></div></div>`;
+  h += paregHtml();
   h += `<div class="two"><div><h2>Chi deve a chi</h2>` + tbl(["Da","A","Importo","Perché"],[
     ["Andrea Pizza (Russo)","Andrea Barra",SET().rs,"Un terzo delle prime 6 rate del Fondo (6 × 3.691,16 €)",specFondo()],
     ["Gian Luca Bernini","Andrea Barra",SET().rs,"Un terzo delle prime 6 rate del Fondo (6 × 3.691,16 €)",specFondo()],
