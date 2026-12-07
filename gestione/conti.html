@@ -349,7 +349,7 @@ function applyFix1207b(d){ const S=d.Spese, R=d["Ritiri macchine"]; if(!S||S.row
   S.rows.push(["2026-12-07",14.1,"Buste spazzatura","Banca (conto Enjoy Market)","Pulizie e vigilanza","Pagate dal conto. Data di registrazione"]);
   const P=d.Parametri&&d.Parametri.rows; let n=7;
   const ct=P&&P.find(r=>r[0]==="Contanti"); if(ct){ ct[1]=1045.2; ct[2]="Al 07/12: banconote del ritiro dalle macchine, con Andrea (41: 260, 42: 220, 43: 225, 44: 340) + 0,20 avanzati dai 65 presi dalla 43 il 05/12"; n++; }
-  const co=P&&P.find(r=>r[0]==="Saldo conto Enjoy Market"); if(co&&co[1]===711.1){ co[1]=697; co[2]=(co[2]?co[2]+" — ":"")+"07/12: −14,10 buste spazzatura"; n++; }
+  const co=P&&P.find(r=>r[0]==="Saldo conto Enjoy Market"); if(co&&Math.abs(co[1]-585.1)<0.005){ co[1]=571; co[2]="Al 07/12: 1.075,33 − 264,23 rata Sirio − 100 pratiche comuni − 126 acqua − 14,10 buste spazzatura"; n++; }
   try{ sortSheet("Spese"); sortSheet("Ritiri macchine"); }catch(e){} return n; }
 async function loadData(){
   try{ const r = await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d = await r.json(); if(d && d.Spese){ DATA = d; if(!DATA.Parametri) DATA.Parametri = JSON.parse(JSON.stringify(DEF_PARAM)); ensureSheets(); const fx=applyFix0412(DATA)+applyFix0412b(DATA)+applyFix0412c(DATA)+applyFix1207(DATA)+applyFix1207b(DATA); render(); if(fx) saveWhenReady(); return; } } }catch(e){}
