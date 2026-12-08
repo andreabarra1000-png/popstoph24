@@ -584,7 +584,7 @@ function bestForn(n){ const st=S.cstor[n]; if(st){ const e=Object.entries(st).fi
 // Fermo = presente da almeno 21 giorni (o da prima del 17/11) e venduto al massimo 1 volta negli ultimi 21 giorni (macchine + delivery),
 // oppure in offerta −50% questa settimana, o uscito dalle offerte dopo 4 settimane senza vendersi. Chi lo aggiunge a mano lo vede lo stesso.
 let _fermi=null, _fermiKey='';
-function fermi(){ const key=Object.keys(S.vend||{}).length+'|'+(S.carichi||[]).length+'|'+(S.off?.creata||''); if(_fermi&&_fermiKey===key) return _fermi; _fermiKey=key;
+function fermiSpesa(){ const key=Object.keys(S.vend||{}).length+'|'+(S.carichi||[]).length+'|'+(S.off?.creata||''); if(_fermi&&_fermiKey===key) return _fermi; _fermiKey=key;
   const oggi=Date.now(), lim=new Date(oggi-21*864e5).toISOString().slice(0,10), first={}, v21={};
   const seen=(n,d)=>{ if(n&&d&&(!first[n]||d<first[n])) first[n]=d; };
   (S.carichi||[]).forEach(c=>seen(c.prodotto,(c.ts||'').slice(0,10)));
@@ -596,11 +596,11 @@ function fermi(){ const key=Object.keys(S.vend||{}).length+'|'+(S.carichi||[]).l
   const out={}; items().forEach(i=>{ const n=i.n; if(off.has(n)){ out[n]=S.off?.esclusi?.includes(n)?'4 settimane in offerta senza vendersi':'in offerta −50% perché fermo'; return; }
     if(!dati) return; const f=first[n], vecchio=!f||f<=minCar||f<=lim; if(vecchio&&(v21[n]||0)<=1) out[n]=(v21[n]?'1 venduto':'nessuna vendita')+' negli ultimi 21 giorni'; });
   return _fermi=out; }
-function fermiHtml(r){ const F=fermi(), its=items(), tot=its.map(i=>({...i,v:vel(i.n)})).filter(i=>F[i.n]&&!(S.forza&&S.forza[i.n])&&(i.qt<=S.soglia||(i.v>0&&Math.max(0,i.qt)/i.v<=S.prev.giorni))); if(!tot.length) return '';
+function fermiHtml(r){ const F=fermiSpesa(), its=items(), tot=its.map(i=>({...i,v:vel(i.n)})).filter(i=>F[i.n]&&!(S.forza&&S.forza[i.n])&&(i.qt<=S.soglia||(i.v>0&&Math.max(0,i.qt)/i.v<=S.prev.giorni))); if(!tot.length) return '';
   return `<div class="nasc">🐢 ${tot.length} ${tot.length>1?'prodotti fermi':'prodotto fermo'} da troppo tempo: non li ricompriamo<button data-fermishow>${S.fermiOpen?'nascondi':'mostra'}</button>${S.fermiOpen?tot.map(i=>`<div class="nr"><span>${emo(i.n)} ${esc(i.n)}<br><small>${esc(F[i.n])} · ne hai ${i.qt}</small></span><button data-addl="${esc(i.n)}">➕ Compra lo stesso</button></div>`).join(''):''}</div>`; }
 function reorder(){
   const cm=costMap(), vend=S.sales?.perProdotto||{};
-  const r=items().map(i=>({...i,v:vel(i.n)})).filter(i=>!(nascosto(i)&&!(S.forza&&S.forza[i.n]))).filter(i=>!(fermi()[i.n]&&!(S.forza&&S.forza[i.n]))).filter(i=>i.qt<=S.soglia||(S.forza&&S.forza[i.n])||(i.v>0&&Math.max(0,i.qt)/i.v<=S.prev.giorni)).map(i=>{
+  const r=items().map(i=>({...i,v:vel(i.n)})).filter(i=>!(nascosto(i)&&!(S.forza&&S.forza[i.n]))).filter(i=>!(fermiSpesa()[i.n]&&!(S.forza&&S.forza[i.n]))).filter(i=>i.qt<=S.soglia||(S.forza&&S.forza[i.n])||(i.v>0&&Math.max(0,i.qt)/i.v<=S.prev.giorni)).map(i=>{
     const days=i.v>0?Math.max(0,i.qt)/i.v:null;
     const need=Math.max(S.target-i.qt,i.v>0?Math.ceil(i.v*S.prev.cop)-Math.max(0,i.qt):0,1), conf=+(S.conf[i.n]?.conf)||1, full=conf>1&&!S.noConf[i.n];
     const bf=bestForn(i.n), c=cm[i.n];
