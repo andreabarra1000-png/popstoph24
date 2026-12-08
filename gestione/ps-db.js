@@ -372,25 +372,37 @@
     const riga=(n,s)=>{ const m=mac[n]; const c=costo[n]||0; const pm50=m&&m.pm?Math.max(giu05(m.pm/2),su05(c)):null; const pdv=pd[n]||null; const pd50=pdv?Math.round(Math.max(x9(pdv/2),c?x9su(c):0)*100)/100:null;
       return {n,dove:m?m.dove:[],qMac:m?m.q:0,qDep:dq(n),pm:m?m.pm:null,pm50,pd:pdv,pd50,costo:c?Math.round(c*100)/100:null,v21:v21[n]||0,dal:first[n]||null,sett:s}; };
     const items=[], usciti=[], gia=new Set();
+    // prodotti che hanno già fatto 4 settimane di offerta e sono ancora in macchina: non rientrano
+    const escl=new Set(((vec&&vec.esclusi)||[]).filter(n=>mac[n]&&mac[n].q>0));
     ((vec&&vec.items)||[]).forEach(o=>{ const m=mac[o.n]; const s=(vec.settimana===sett)?o.sett:o.sett+1;
       if(!m||m.q<=0){ usciti.push({n:o.n,motivo:'finito: venduto tutto'}); return; }
-      if(s>4){ usciti.push({n:o.n,motivo:'4 settimane in offerta e ancora fermo: torna a prezzo pieno, meglio non ricomprarlo'}); gia.add(o.n); return; }
-      const r=riga(o.n,s); ['pm','pm50','pd','pd50'].forEach(k=>{ if(o[k]!=null) r[k]=o[k]; }); items.push(Object.assign(r,{inizio:o.inizio})); gia.add(o.n); });
+      if(s>4){ usciti.push({n:o.n,motivo:'4 settimane in offerta e ancora fermo: torna a prezzo pieno, meglio non ricomprarlo'}); gia.add(o.n); escl.add(o.n); return; }
+      const r=riga(o.n,s); ['pm','pm50','pd','pd50','pa'].forEach(k=>{ if(o[k]!=null) r[k]=o[k]; }); items.push(Object.assign(r,{inizio:o.inizio})); gia.add(o.n); });
     const minCar=car.map(c=>(c.ts||'').slice(0,10)).filter(Boolean).sort()[0]||'2026-11-17';
-    Object.keys(mac).forEach(n=>{ if(gia.has(n)||ALCOL.test(n)||!first[n]) return; const vecchio=first[n]<=minCar||(Date.now()-new Date(first[n]))/864e5>=21;
+    Object.keys(mac).forEach(n=>{ if(gia.has(n)||escl.has(n)||ALCOL.test(n)||!first[n]) return; const vecchio=first[n]<=minCar||(Date.now()-new Date(first[n]))/864e5>=21;
       if(!vecchio||(v21[n]||0)>1||(mac[n].q+dq(n))<2) return; items.push(Object.assign(riga(n,1),{inizio:ymd(oggi)})); });
     items.sort((a,b)=>(a.dove[0]?a.dove[0].m:'').localeCompare(b.dove[0]?b.dove[0].m:'')||a.n.localeCompare(b.n,'it'));
     const fine=new Date(oggi); fine.setDate(fine.getDate()+((7-((oggi.getDay()+6)%7))%7||7)-1);
     const doc={settimana:sett,da:ymd(oggi),a:ymd(fine),creata:new Date().toISOString(),regola:'Fermo = in macchina da almeno 21 giorni (o da prima del 17/11), venduto al massimo 1 volta negli ultimi 21 giorni, almeno 2 pezzi tra macchine e deposito; niente alcolici. Prezzo −50% (mai sotto il costo IVA inclusa). Resta in offerta finché finisce, massimo 4 settimane.',items,usciti,
-      delivery:{applicato:false,ripristinare:((vec&&vec.delivery&&vec.delivery.applicato)?vec.items:[]).filter(o=>!items.some(x=>x.n===o.n)).map(o=>({n:o.n,pd:o.pd}))}};
+      esclusi:[...escl],delivery:null};
+    // Prezzi delivery: da rimettere pieni quelli usciti (più quelli rimasti in sospeso dal giro prima); se non cambia niente resta lo stato di prima.
+    const rip=((vec&&vec.items)||[]).filter(o=>!items.some(x=>x.n===o.n)).map(o=>({n:o.n,pd:o.pd,pa:o.pa})); ((vec&&vec.delivery&&vec.delivery.ripristinare)||[]).forEach(r=>{ if(!rip.some(x=>x.n===r.n)&&!items.some(x=>x.n===r.n)) rip.push(r); });
+    const nuovi=items.filter(x=>!((vec&&vec.items)||[]).some(o=>o.n===x.n));
+    const prevDa=(vec&&vec.delivery&&!vec.delivery.applicato&&vec.delivery.daScontare)||[];
+    const daSc=[...new Set(nuovi.map(x=>x.n).concat(prevDa.filter(n=>items.some(x=>x.n===n))))];
+    doc.delivery=(vec&&vec.delivery&&vec.delivery.applicato&&!rip.length&&!nuovi.length)?vec.delivery:{applicato:false,ripristinare:rip,daScontare:daSc};
     const {error}=await sb.from('docs').upsert({path:'offerte/corrente',data:doc}); if(error) throw error;
     await sb.from('docs').upsert({path:'offerte/s-'+sett,data:doc});
     return doc;
   }
   window.psCalcolaOfferte=calcolaOfferte;
   // usato dal giro automatico del lunedì dopo aver cambiato i prezzi delivery su Vado
-  window.psOfferteApplicate=async function(nota){ const o=await leggi('offerte/corrente'); if(!o) return null; o.delivery={applicato:true,ts:new Date().toISOString(),nota:nota||'',ripristinare:[]};
+  // stato: {justeat,deliveroo,alfonsino,glovo} con 'online' oppure 'in attesa'
+  window.psOfferteApplicate=async function(nota,stato){ const o=await leggi('offerte/corrente'); if(!o) return null; o.delivery={applicato:true,ts:new Date().toISOString(),nota:nota||'',stato:stato||null,ripristinare:[]};
     const {error}=await sb.from('docs').upsert({path:'offerte/corrente',data:o}); if(error) throw error; await sb.from('docs').upsert({path:'offerte/s-'+o.settimana,data:o}); return o.delivery; };
+  // Alfonsino ha un listino suo: prima di scontare un prodotto lì, si salva il prezzo pieno di Alfonsino (pa) per poterlo rimettere.
+  window.psOfferteAlfonsino=async function(prezzi){ const o=await leggi('offerte/corrente'); if(!o) return null; let n=0; (o.items||[]).forEach(x=>{ if(prezzi&&prezzi[x.n]!=null){ x.pa=prezzi[x.n]; n++; } });
+    const {error}=await sb.from('docs').upsert({path:'offerte/corrente',data:o}); if(error) throw error; await sb.from('docs').upsert({path:'offerte/s-'+o.settimana,data:o}); return n; };
   function stampa(titolo,corpo){
     const w=window.open('','_blank'); if(!w){ alert('Il telefono ha bloccato la finestra: consenti i popup per questo sito.'); return; }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titolo)}</title><style>
@@ -428,7 +440,7 @@
     const draw=()=>{ const its=(o&&o.items)||[], A=ruolo==='admin';
       const per={}; its.forEach(x=>x.dove.forEach(dv=>(per[dv.m]=per[dv.m]||[]).push([x,dv])));
       d.innerHTML=`<div class="b"><h2>🏷️ Offerte della settimana</h2>
-        ${o?`<small>Dal ${dt(o.da)} al ${dt(o.a)} · ${its.length} prodotti a −50%${A?' · delivery: '+(o.delivery&&o.delivery.applicato?'✅ prezzi cambiati il '+new Date(o.delivery.ts).toLocaleString('it-IT'):'⏳ prezzi non ancora cambiati'):''}</small>`:'<p>Nessuna offerta ancora.</p>'}
+        ${o?`<small>Dal ${dt(o.da)} al ${dt(o.a)} · ${its.length} prodotti a −50%${A?' · delivery: '+(o.delivery&&o.delivery.applicato?'✅ prezzi cambiati il '+new Date(o.delivery.ts).toLocaleString('it-IT'):'⏳ prezzi non ancora cambiati'):''}</small>${A&&o.delivery&&o.delivery.stato?`<div class="r" style="flex-wrap:wrap;font-size:13px">${[['justeat','Just Eat'],['deliveroo','Deliveroo'],['alfonsino','Alfonsino'],['glovo','Glovo']].map(([k,l])=>`<span style="flex:none">${o.delivery.stato[k]==='online'?'✅':'⏳'} ${l}</span>`).join('')}</div>`:''}${A&&o.delivery&&o.delivery.nota?`<small>${esc(o.delivery.nota)}</small>`:''}`:'<p>Nessuna offerta ancora.</p>'}
         <h3>🖨️ Kit da stampare</h3><div class="r" style="flex-wrap:wrap">
           <button data-k="tutto">Kit completo</button><button data-k="gen">Locandina generale</button><button data-k="mac">Locandine per macchina</button><button data-k="pal">🟡 Foglio pallini</button></div>
         <h3>🔧 Da fare nelle macchine</h3><small>Cambiate il prezzo in macchina e attaccate il pallino giallo sullo scomparto.</small>
