@@ -580,9 +580,27 @@ function exact(){ if(_ex) return _ex; const docs=S.vend||{}; const p=docs['perio
 const vel=n=>{ const e=exact(); if(e.ok) return ((e.m[n]||0)+(e.d[n]||0))/e.gg; const v=S.sales?.perProdotto?.[n]; return v?v/30:0; };
 const fName=f=>!f||/stima|indicato/i.test(f)?'Fornitore da scegliere':f;
 function bestForn(n){ const st=S.cstor[n]; if(st){ const e=Object.entries(st).filter(([,x])=>x&&x.c>0).sort((a,b)=>a[1].c-b[1].c)[0]; if(e) return {f:fName(e[0]),c:+e[1].c,alt:Object.keys(st).length>1}; } const c=costMap()[n]; return c?{f:fName(c.fornitore),c:+c.c,alt:false}:{f:'Senza fornitore',c:null,alt:false}; }
+// Prodotti fermi da troppo tempo (richiesta di Andrea dell'08/12/2026): NON vanno nella lista spesa, nemmeno se stanno finendo.
+// Fermo = presente da almeno 21 giorni (o da prima del 17/11) e venduto al massimo 1 volta negli ultimi 21 giorni (macchine + delivery),
+// oppure in offerta −50% questa settimana, o uscito dalle offerte dopo 4 settimane senza vendersi. Chi lo aggiunge a mano lo vede lo stesso.
+let _fermi=null, _fermiKey='';
+function fermi(){ const key=Object.keys(S.vend||{}).length+'|'+(S.carichi||[]).length+'|'+(S.off?.creata||''); if(_fermi&&_fermiKey===key) return _fermi; _fermiKey=key;
+  const oggi=Date.now(), lim=new Date(oggi-21*864e5).toISOString().slice(0,10), first={}, v21={};
+  const seen=(n,d)=>{ if(n&&d&&(!first[n]||d<first[n])) first[n]=d; };
+  (S.carichi||[]).forEach(c=>seen(c.prodotto,(c.ts||'').slice(0,10)));
+  const days=Object.entries(S.vend||{}).filter(([k])=>k.startsWith('g-')).map(([k,v])=>[k.slice(2),v]);
+  days.forEach(([d,v])=>{ for(const src of [v.prodotti,v.delivery]) for(const [n,q] of Object.entries(src||{})){ if(!(+q>0)) continue; seen(n,d); if(d>=lim) v21[n]=(v21[n]||0)+(+q); } });
+  const dati=days.length&&days.map(x=>x[0]).sort()[0]<=lim; // servono almeno 21 giorni di vendite giornaliere
+  const minCar=(S.carichi||[]).map(c=>(c.ts||'').slice(0,10)).filter(Boolean).sort()[0]||'2026-11-17';
+  const off=new Set([...(S.off?.items||[]).map(x=>x.n),...(S.off?.esclusi||[])]);
+  const out={}; items().forEach(i=>{ const n=i.n; if(off.has(n)){ out[n]=S.off?.esclusi?.includes(n)?'4 settimane in offerta senza vendersi':'in offerta −50% perché fermo'; return; }
+    if(!dati) return; const f=first[n], vecchio=!f||f<=minCar||f<=lim; if(vecchio&&(v21[n]||0)<=1) out[n]=(v21[n]?'1 venduto':'nessuna vendita')+' negli ultimi 21 giorni'; });
+  return _fermi=out; }
+function fermiHtml(r){ const F=fermi(), its=items(), tot=its.map(i=>({...i,v:vel(i.n)})).filter(i=>F[i.n]&&!(S.forza&&S.forza[i.n])&&(i.qt<=S.soglia||(i.v>0&&Math.max(0,i.qt)/i.v<=S.prev.giorni))); if(!tot.length) return '';
+  return `<div class="nasc">🐢 ${tot.length} ${tot.length>1?'prodotti fermi':'prodotto fermo'} da troppo tempo: non li ricompriamo<button data-fermishow>${S.fermiOpen?'nascondi':'mostra'}</button>${S.fermiOpen?tot.map(i=>`<div class="nr"><span>${emo(i.n)} ${esc(i.n)}<br><small>${esc(F[i.n])} · ne hai ${i.qt}</small></span><button data-addl="${esc(i.n)}">➕ Compra lo stesso</button></div>`).join(''):''}</div>`; }
 function reorder(){
   const cm=costMap(), vend=S.sales?.perProdotto||{};
-  const r=items().map(i=>({...i,v:vel(i.n)})).filter(i=>!(nascosto(i)&&!(S.forza&&S.forza[i.n]))).filter(i=>i.qt<=S.soglia||(S.forza&&S.forza[i.n])||(i.v>0&&Math.max(0,i.qt)/i.v<=S.prev.giorni)).map(i=>{
+  const r=items().map(i=>({...i,v:vel(i.n)})).filter(i=>!(nascosto(i)&&!(S.forza&&S.forza[i.n]))).filter(i=>!(fermi()[i.n]&&!(S.forza&&S.forza[i.n]))).filter(i=>i.qt<=S.soglia||(S.forza&&S.forza[i.n])||(i.v>0&&Math.max(0,i.qt)/i.v<=S.prev.giorni)).map(i=>{
     const days=i.v>0?Math.max(0,i.qt)/i.v:null;
     const need=Math.max(S.target-i.qt,i.v>0?Math.ceil(i.v*S.prev.cop)-Math.max(0,i.qt):0,1), conf=+(S.conf[i.n]?.conf)||1, full=conf>1&&!S.noConf[i.n];
     const bf=bestForn(i.n), c=cm[i.n];
@@ -610,10 +628,10 @@ function renderR(){
     <div class="rt"><b>${i.ord} pz</b><small>${i.costo!=null?eur(i.spesa):'–'}</small><button class="xr" data-hide="${nm}" aria-label="Togli dalla lista" title="Togli dalla lista">🗑️</button></div></div>`;};
   if(S.modeR==='forn'){ const g={}; r.forEach(i=>(g[i.forn]=g[i.forn]||[]).push(i));
     $('#r-list').innerHTML=r.length?Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([f,l])=>{ const left=l.filter(i=>!S.ordinati[i.n]), sp=left.reduce((a,i)=>a+i.spesa,0);
-      return `<div class="rep"><div class="fh">🚚 ${esc(f)}<small>${left.length} prodotti · ${eur(sp)} + IVA</small><a href="https://wa.me/?text=${encodeURIComponent(ordTxt(f,left))}" target="_blank" rel="noopener">📲 WhatsApp</a><button data-fcopy="${esc(f)}">📋</button></div>${l.map(rowR).join('')}</div>`;}).join('')+nascHtml():'<div class="empty"><span class="em">🎉</span>Non serve comprare niente!</div>'+nascHtml();
+      return `<div class="rep"><div class="fh">🚚 ${esc(f)}<small>${left.length} prodotti · ${eur(sp)} + IVA</small><a href="https://wa.me/?text=${encodeURIComponent(ordTxt(f,left))}" target="_blank" rel="noopener">📲 WhatsApp</a><button data-fcopy="${esc(f)}">📋</button></div>${l.map(rowR).join('')}</div>`;}).join('')+(nascHtml()+fermiHtml()):'<div class="empty"><span class="em">🎉</span>Non serve comprare niente!</div>'+(nascHtml()+fermiHtml());
     return; }
   $('#r-list').innerHTML=r.length?reparti(r).map(([k,l])=>{ const left=l.filter(i=>!S.ordinati[i.n]); const sp=left.reduce((a,i)=>a+i.spesa,0);
-    return `<div class="rep"><div class="rep-h"><span>${CAT_LABEL[k]}</span><small>${left.length?left.length+' da prendere · '+eur(sp):'✅ tutto preso'}</small></div>${l.map(rowR).join('')}</div>`;}).join('')+nascHtml():'<div class="empty"><span class="em">🎉</span>Non serve comprare niente!</div>'+nascHtml();
+    return `<div class="rep"><div class="rep-h"><span>${CAT_LABEL[k]}</span><small>${left.length?left.length+' da prendere · '+eur(sp):'✅ tutto preso'}</small></div>${l.map(rowR).join('')}</div>`;}).join('')+(nascHtml()+fermiHtml()):'<div class="empty"><span class="em">🎉</span>Non serve comprare niente!</div>'+(nascHtml()+fermiHtml());
 }
 function ordTxt(f,l){ return `Buongiorno, ordine per Pop Stop h24 Casavatore (Enjoy Market S.r.l.):\n`+l.map(i=>`• ${i.n} x${i.ord}${i.conf>1&&i.ord%i.conf===0?` (${i.ord/i.conf} conf. da ${i.conf})`:''}`).join('\n')+`\nGrazie!`; }
 const REP_ORD=['acqua','bibite','energy','alcol','latte','salati','dolci','persona'];
@@ -1064,6 +1082,7 @@ document.addEventListener('click',e=>{
   const hid=t.closest('[data-hide]'); if(hid){ hideR(hid.dataset.hide); return; }
   const unh=t.closest('[data-unhide]'); if(unh){ unhideR(unh.dataset.unhide); return; }
   if(t.closest('[data-nascshow]')){ S.nascOpen=!S.nascOpen; renderR(); return; }
+  if(t.closest('[data-fermishow]')){ S.fermiOpen=!S.fermiOpen; renderR(); return; }
   const cl=t.closest('[data-cload]'); if(cl){ closeSheet(); S.cWhere='Deposito'; S.cProd=cl.dataset.cload; $('#c-qta').value=+(S.conf[S.cProd]?.conf)||1; renderWhere(); renderPlist(); cInfo(); go('carica'); return; }
   const sd=t.closest('[data-sd]'); if(sd){ sheetSD(sd.dataset.sd); return; }
   const dy=t.closest('[data-day]'); if(dy){ sheetDay(dy.dataset.day); return; }
@@ -1184,6 +1203,7 @@ $('#c-save').onclick=async()=>{
   sub('ean/current',v=>{ if(Date.now()-(W['ean/current']||0)<4000) return; S.ean=(v&&v.items)||{}; });
   sub('settings/previsione',v=>{ if(!v||Date.now()-(W['settings/previsione']||0)<4000) return; S.prev={giorni:+v.giorni||5,cop:+v.cop||14}; $('#pv-giorni').value=S.prev.giorni; $('#pv-cop').value=S.prev.cop; renderR(); });
   db.collection('incongruenze').onSnapshot(qs=>{ S.inc=qs.docs.map(x=>({id:x.id,...x.data()})).filter(d=>d&&!d.risolta).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')); renderInc(); },()=>{});
+  db.doc('offerte/corrente').onSnapshot(d=>{ S.off=d.exists?d.data():null; render(); },()=>{});
   db.collection('carichi').onSnapshot(qs=>{ S.carichi=qs.docs.map(x=>x.data()).filter(c=>c&&c.prodotto); render(); },()=>{});
 })();
 render();
