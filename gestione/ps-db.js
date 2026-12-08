@@ -46,22 +46,28 @@
     return new Promise(res=>{
       stile(); const d=document.createElement('div'); d.id='psl';
       d.innerHTML=`<div class="b"><div style="font-size:44px">🍿</div><h1>Pop Stop · Gestionale</h1><p>Scrivi la tua email: ti mandiamo un codice (e un link) per entrare, senza password.</p>
-        <input id="psle" type="email" inputmode="email" autocomplete="email" placeholder="la-tua@email.it"><button id="pslb">Mandami il codice</button><div id="pslc" style="display:none;margin-top:10px"><input id="pslt" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Codice dall'email" style="letter-spacing:4px;text-align:center;font-size:22px"><button id="pslv">Entra</button></div><p id="pslm"></p></div>`;
+        <input id="psle" type="email" inputmode="email" autocomplete="email" placeholder="la-tua@email.it"><button id="pslb">Mandami il codice</button><a id="pslh" href="#" style="display:block;margin-top:10px;font-size:13px;color:#0b8a8c;font-weight:700">Ho già un codice</a><div id="pslc" style="display:none;margin-top:10px"><input id="pslt" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Codice dall'email" style="letter-spacing:4px;text-align:center;font-size:22px"><button id="pslv">Entra</button></div><p id="pslm"></p></div>`;
       document.body.appendChild(d);
       const m=d.querySelector('#pslm'), e=d.querySelector('#psle');
       try{ e.value=localStorage.getItem('ps-email')||''; }catch(_){}
+      const mostraCodice=()=>{ d.querySelector('#pslc').style.display='block'; d.querySelector('#pslh').style.display='none'; d.querySelector('#pslt').focus(); };
+      d.querySelector('#pslh').onclick=ev=>{ ev.preventDefault(); mostraCodice(); };
+      const errOtp=er=>{ const s=String((er&&er.message)||''), sec=s.match(/after (\d+) second/i);
+        if(/rate limit/i.test(s)) return 'Troppe email di accesso nell\'ultima ora: il limite vale per tutti insieme. Riprova più tardi, una volta sola, con l\'email con cui sei registrato (entro un\'ora si sblocca).';
+        if(sec) return 'Aspetta '+sec[1]+' secondi e riprova.';
+        return 'Non riuscito: '+s; };
       d.querySelector('#pslb').onclick=async()=>{
         const em=e.value.trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ m.className='err'; m.textContent='Email non valida'; return; }
         try{ localStorage.setItem('ps-email',em); }catch(_){}
         m.className=''; m.textContent='Invio…';
         const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
-        if(error){ m.className='err'; m.textContent='Non riuscito: '+error.message; return; }
+        if(error){ m.className='err'; m.textContent=errOtp(error); return; }
         m.className='ok'; m.textContent='✅ Ti abbiamo scritto: copia qui il codice dell\'email (così resti dentro in questa app). Il link funziona solo se lo apri in questo stesso browser.';
-        d.querySelector('#pslc').style.display='block'; d.querySelector('#pslt').focus();
+        mostraCodice();
       };
       d.querySelector('#pslv').onclick=async()=>{
         const em=e.value.trim().toLowerCase(), tk=d.querySelector('#pslt').value.replace(/\D/g,'');
-        if(tk.length<6){ m.className='err'; m.textContent='Scrivi il codice di 6 cifre dell\'email'; return; }
+        if(tk.length<6){ m.className='err'; m.textContent='Scrivi tutto il codice arrivato per email'; return; }
         m.className=''; m.textContent='Controllo…';
         const {error}=await sb.auth.verifyOtp({email:em,token:tk,type:'email'});
         if(error){ m.className='err'; m.textContent='Codice non valido o scaduto: chiedine uno nuovo'; }
@@ -74,7 +80,7 @@
     const {data}=await sb.from('utenti').select('ruolo,nome,email').eq('user_id',utente.id).maybeSingle();
     ruolo=data?data.ruolo:null;
     if(!ruolo){ stile(); const d=document.createElement('div'); d.id='psl';
-      d.innerHTML=`<div class="b"><div style="font-size:44px">🔒</div><h1>Accesso non autorizzato</h1><p>L'email <b>${utente.email}</b> non è tra quelle abilitate. Chiedi ad Andrea di aggiungerla, poi riapri l'app.</p><button id="psout">Esci</button></div>`;
+      d.innerHTML=`<div class="b"><div style="font-size:44px">🔒</div><h1>Accesso non autorizzato</h1><p>L'email <b>${utente.email}</b> non è tra quelle abilitate. Se hai un'altra email, premi Esci e rientra con quella con cui sei stato invitato; altrimenti chiedi ad Andrea di aggiungere questa.</p><button id="psout">Esci</button></div>`;
       document.body.appendChild(d); d.querySelector('#psout').onclick=async()=>{ await sb.auth.signOut(); location.reload(); };
       return false; }
     document.documentElement.dataset.ruolo=ruolo; return true;
