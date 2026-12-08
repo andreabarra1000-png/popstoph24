@@ -33,7 +33,7 @@
 #psdlg .neg{color:#b3261e}#psdlg .pos{color:#127a4b}#psdlg .scroll{overflow-x:auto}
 #psdlg .tot{font-size:22px;font-weight:800;color:#0b3d45}
 #pscon{position:fixed;right:12px;bottom:calc(308px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#psvad{position:fixed;right:12px;bottom:calc(420px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#0b3d45;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#psdlg .mac{border:1px solid #e3eef0;border-radius:14px;padding:10px 12px;margin:10px 0}
-#pscaf{position:fixed;right:12px;z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#5a3622;color:#fff;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}`;
+#psoff{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#FFD23F;color:#0b3d45;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#pscaf{position:fixed;right:12px;z-index:9000;width:46px;height:46px;border-radius:50%;border:0;background:#5a3622;color:#fff;font-size:21px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}`;
   function stile(){ if(document.getElementById('pscss')) return; const s=document.createElement('style'); s.id='pscss'; s.textContent=css; document.head.appendChild(s); }
 
   async function carica(){
@@ -347,6 +347,100 @@
       if(await salvaMan()) registro(stato); };
   }
 
+  // 🏷️ OFFERTE DELLA SETTIMANA (08/12/2026, richiesto da Andrea): prodotti fermi davvero a −50% in macchina e in delivery,
+  // con il kit da stampare (locandina generale, locandine per macchina, foglio di pallini). Tutti lo vedono; solo Andrea ricalcola.
+  const POS={TCN41:'1ª macchina da sinistra',TCN42:'2ª macchina da sinistra',TCN43:'2ª macchina da destra',TCN44:'1ª macchina da destra'};
+  const ALCOL=/birr|heineken|corona|tennent|peroni|moretti|ceres|beck|budweiser|vino|champagne|prosecco|spritz|jack daniel|gin\b|vodka|rum\b|whisk|amaro|liquor|cocktail|baileys|ichnusa|nastro azzurro|desperados|bud\b|breezer|bacardi|smirnoff|martini|aperol|campari|sake|soju|seltzer|sidro|cider/i;
+  const f2=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
+  const giu05=n=>Math.floor(n*20+1e-6)/20, su05=n=>Math.ceil(n*20-1e-6)/20;
+  const x9=n=>Math.max(0.49,Math.round(n*10)/10-0.01), x9su=n=>{ let v=Math.ceil(n*10-1e-6)/10-0.01; if(v<n) v+=0.1; return Math.round(v*100)/100; };
+  const isoSett=d=>{ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const g=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-g+3); const y=new Date(Date.UTC(t.getUTCFullYear(),0,4)); return t.getUTCFullYear()+'-W'+String(1+Math.round(((t-y)/864e5-3+((y.getUTCDay()+6)%7))/7)).padStart(2,'0'); };
+  const ymd=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+  async function calcolaOfferte(forza){
+    const oggi=new Date(), sett=isoSett(oggi);
+    const [vec,cv,stc,stm,dep,cst]=await Promise.all(['offerte/corrente','conti/vado','stock/current','stock/macchine','deposito/current','costi/current'].map(leggi));
+    if(vec&&vec.settimana===sett&&!forza) return vec;
+    const car=[]; for(let da=0;;da+=1000){ const {data}=await sb.from('docs').select('data').eq('coll','carichi').range(da,da+999); (data||[]).forEach(r=>car.push(r.data)); if(!data||data.length<1000) break; }
+    const lim=ymd(new Date(Date.now()-21*864e5)), first={}, v21={};
+    const seen=(n,d)=>{ if(n&&d&&(!first[n]||d<first[n])) first[n]=d; };
+    car.forEach(c=>seen(c.prodotto,(c.ts||'').slice(0,10)));
+    if(cv) for(let i=0;i<cv.d.length;i++){ if(cv.o[i]!==1) continue; const n=cv.prods[cv.p[i]], d=cv.days[cv.d[i]]; seen(n,d); if(d>=lim) v21[n]=(v21[n]||0)+1; }
+    const mac={}; for(const [m,arr] of Object.entries((stm&&stm.macchine)||{})) for(const x of arr){ if(!(x.q>0)) continue; const o=mac[x.n]=mac[x.n]||{q:0,pm:x.p,dove:[]}; o.q+=x.q; o.dove.push({m,s:x.s,q:x.q}); if(x.p>o.pm) o.pm=x.p; }
+    const pd={}; ((stc&&stc.items)||[]).forEach(x=>{ if(x.n) pd[x.n]=x.p; });
+    const costo={}; ((cst&&cst.items)||[]).forEach(x=>{ if(x.n&&x.c) costo[x.n]=x.c*(1+(x.iva||0)/100); });
+    const dq=n=>((dep&&dep.items&&dep.items[n])||{}).q||0;
+    const riga=(n,s)=>{ const m=mac[n]; const c=costo[n]||0; const pm50=m&&m.pm?Math.max(giu05(m.pm/2),su05(c)):null; const pdv=pd[n]||null; const pd50=pdv?Math.round(Math.max(x9(pdv/2),c?x9su(c):0)*100)/100:null;
+      return {n,dove:m?m.dove:[],qMac:m?m.q:0,qDep:dq(n),pm:m?m.pm:null,pm50,pd:pdv,pd50,costo:c?Math.round(c*100)/100:null,v21:v21[n]||0,dal:first[n]||null,sett:s}; };
+    const items=[], usciti=[], gia=new Set();
+    ((vec&&vec.items)||[]).forEach(o=>{ const m=mac[o.n]; const s=(vec.settimana===sett)?o.sett:o.sett+1;
+      if(!m||m.q<=0){ usciti.push({n:o.n,motivo:'finito: venduto tutto'}); return; }
+      if(s>4){ usciti.push({n:o.n,motivo:'4 settimane in offerta e ancora fermo: torna a prezzo pieno, meglio non ricomprarlo'}); gia.add(o.n); return; }
+      items.push(Object.assign(riga(o.n,s),{inizio:o.inizio})); gia.add(o.n); });
+    const minCar=car.map(c=>(c.ts||'').slice(0,10)).filter(Boolean).sort()[0]||'2026-11-17';
+    Object.keys(mac).forEach(n=>{ if(gia.has(n)||ALCOL.test(n)||!first[n]) return; const vecchio=first[n]<=minCar||(Date.now()-new Date(first[n]))/864e5>=21;
+      if(!vecchio||(v21[n]||0)>1||(mac[n].q+dq(n))<2) return; items.push(Object.assign(riga(n,1),{inizio:ymd(oggi)})); });
+    items.sort((a,b)=>(a.dove[0]?a.dove[0].m:'').localeCompare(b.dove[0]?b.dove[0].m:'')||a.n.localeCompare(b.n,'it'));
+    const fine=new Date(oggi); fine.setDate(fine.getDate()+((7-((oggi.getDay()+6)%7))%7||7)-1);
+    const doc={settimana:sett,da:ymd(oggi),a:ymd(fine),creata:new Date().toISOString(),regola:'Fermo = in macchina da almeno 21 giorni (o da prima del 17/11), venduto al massimo 1 volta negli ultimi 21 giorni, almeno 2 pezzi tra macchine e deposito; niente alcolici. Prezzo −50% (mai sotto il costo IVA inclusa). Resta in offerta finché finisce, massimo 4 settimane.',items,usciti,
+      delivery:{applicato:false,ripristinare:((vec&&vec.delivery&&vec.delivery.applicato)?vec.items:[]).filter(o=>!items.some(x=>x.n===o.n)).map(o=>({n:o.n,pd:o.pd}))}};
+    const {error}=await sb.from('docs').upsert({path:'offerte/corrente',data:doc}); if(error) throw error;
+    await sb.from('docs').upsert({path:'offerte/s-'+sett,data:doc});
+    return doc;
+  }
+  window.psCalcolaOfferte=calcolaOfferte;
+  function stampa(titolo,corpo){
+    const w=window.open('','_blank'); if(!w){ alert('Il telefono ha bloccato la finestra: consenti i popup per questo sito.'); return; }
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titolo)}</title><style>
+    @page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#0b3d45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .pg{width:190mm;min-height:270mm;page-break-after:always;padding:0}.pg:last-child{page-break-after:auto}
+    .top{background:#0A8A8C;color:#fff;border-radius:6mm;padding:7mm 8mm;text-align:center}.top h1{margin:0;font-size:30pt;letter-spacing:1px}.top p{margin:2mm 0 0;font-size:14pt}
+    .meta{display:flex;align-items:center;gap:6mm;margin:6mm 0 4mm}.dot{width:26mm;height:26mm;border-radius:50%;background:#FFD23F;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17pt;color:#0b3d45;border:1.2mm solid #fff;box-shadow:0 0 0 .6mm #0b3d45;flex:none}
+    .meta b{font-size:16pt}table{width:100%;border-collapse:collapse;font-size:12.5pt}td{padding:2.6mm 2mm;border-bottom:.3mm solid #cfe3e6;vertical-align:middle}
+    td.p{text-align:right;white-space:nowrap}s{color:#789;font-size:11pt}.nw{font-weight:900;font-size:16pt;color:#c2185b}.pos{font-size:10pt;color:#567}
+    .ft{margin-top:6mm;font-size:11pt;text-align:center;color:#0A8A8C}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5mm;justify-items:center}
+    .pal{width:30mm;height:30mm;border-radius:50%;background:#FFD23F;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:16pt;border:.4mm dashed #999}.pal small{font-size:7pt;font-weight:700}
+    .bar{position:sticky;top:0;background:#fff;padding:8px;text-align:center;border-bottom:1px solid #ddd}.bar button{font-size:16px;padding:10px 16px;border:0;border-radius:10px;background:#0A8A8C;color:#fff;font-weight:700}
+    @media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">🖨️ Stampa o salva PDF</button></div>${corpo}</body></html>`);
+    w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(_){} },600);
+  }
+  const dt=s=>s?s.split('-').reverse().join('/'):'';
+  function pagLocandina(o,its,titolo,sotto){
+    return `<div class="pg"><div class="top"><h1>${titolo}</h1><p>${sotto}</p></div>
+      <div class="meta"><div class="dot">−50%</div><div><b>Cerca il pallino giallo sul prodotto:<br>costa la metà!</b><br>Offerte valide dal ${dt(o.da)} al ${dt(o.a)}, fino a esaurimento.</div></div>
+      <table>${its.map(x=>`<tr><td><b>${esc(x.n)}</b>${x.dove.length?`<div class="pos">${x.dove.map(d=>POS[d.m]+' · scomparto '+d.s).join(' · ')}</div>`:''}</td><td class="p">${x.pm?`<s>${f2(x.pm)}</s><br>`:''}<span class="nw">${x.pm50!=null?f2(x.pm50):''}</span></td></tr>`).join('')}</table>
+      <div class="ft">Pop Stop h24 · sempre aperti · anche a domicilio su Glovo, Just Eat, Deliveroo e Alfonsino</div></div>`;
+  }
+  function kit(o,cosa){
+    const its=o.items||[]; let h='';
+    if(cosa==='tutto'||cosa==='gen') h+=pagLocandina(o,its,'OFFERTE DELLA SETTIMANA','Prodotti a metà prezzo in tutte le macchine');
+    if(cosa==='tutto'||cosa==='mac') Object.keys(POS).forEach(m=>{ const L=its.filter(x=>x.dove.some(d=>d.m===m)); if(L.length) h+=pagLocandina(o,L.map(x=>Object.assign({},x,{dove:x.dove.filter(d=>d.m===m)})),'OFFERTE −50%','In questa macchina ('+POS[m]+')'); });
+    if(cosa==='tutto'||cosa==='pal'){ const n=Math.max(25,Math.ceil((its.reduce((a,x)=>a+x.dove.length,0)+5)/5)*5); h+=`<div class="pg"><p style="font-size:11pt">Pallini da ritagliare e attaccare sul prodotto o sul numero dello scomparto (${its.reduce((a,x)=>a+x.dove.length,0)} scomparti in offerta, più qualcuno di scorta). Meglio su carta adesiva.</p><div class="grid">${Array.from({length:n},()=>'<div class="pal">−50%<small>OFFERTA</small></div>').join('')}</div></div>`; }
+    stampa('Kit offerte '+dt(o.da),h);
+  }
+  async function offerte(){
+    stile(); const d=document.createElement('div'); d.id='psdlg'; d.onclick=e=>{ if(e.target===d) d.remove(); };
+    d.innerHTML='<div class="b"><h2>🏷️ Offerte della settimana</h2><p>Carico…</p></div>'; document.body.appendChild(d);
+    let o=await leggi('offerte/corrente');
+    if(ruolo==='admin'&&(!o||o.settimana!==isoSett(new Date()))){ try{ o=await calcolaOfferte(); }catch(e){ d.querySelector('p').textContent='Errore: '+e.message; return; } }
+    const draw=()=>{ const its=(o&&o.items)||[], A=ruolo==='admin';
+      const per={}; its.forEach(x=>x.dove.forEach(dv=>(per[dv.m]=per[dv.m]||[]).push([x,dv])));
+      d.innerHTML=`<div class="b"><h2>🏷️ Offerte della settimana</h2>
+        ${o?`<small>Dal ${dt(o.da)} al ${dt(o.a)} · ${its.length} prodotti a −50%${A?' · delivery: '+(o.delivery&&o.delivery.applicato?'✅ prezzi cambiati il '+new Date(o.delivery.ts).toLocaleString('it-IT'):'⏳ prezzi non ancora cambiati'):''}</small>`:'<p>Nessuna offerta ancora.</p>'}
+        <h3>🖨️ Kit da stampare</h3><div class="r" style="flex-wrap:wrap">
+          <button data-k="tutto">Kit completo</button><button data-k="gen">Locandina generale</button><button data-k="mac">Locandine per macchina</button><button data-k="pal">🟡 Foglio pallini</button></div>
+        <h3>🔧 Da fare nelle macchine</h3><small>Cambiate il prezzo in macchina e attaccate il pallino giallo sullo scomparto.</small>
+        ${Object.keys(POS).filter(m=>per[m]).map(m=>`<h3 style="margin-top:12px">${POS[m]} (${m})</h3>`+per[m].sort((a,b)=>a[1].s-b[1].s).map(([x,dv])=>`<div class="r"><span><b>Scomparto ${dv.s}</b> · ${esc(x.n)} <small>(${dv.q} pz${x.sett>1?' · settimana '+x.sett+' di 4':' · nuovo'})</small></span><span style="flex:none;text-align:right"><s>${x.pm?f2(x.pm):''}</s> <b>${x.pm50!=null?f2(x.pm50):''}</b></span></div>`).join('')).join('')}
+        ${A&&its.length?`<h3>🛵 Delivery (Glovo, Just Eat, Deliveroo, Alfonsino)</h3>${its.filter(x=>x.pd).map(x=>`<div class="r"><span>${esc(x.n)}</span><span style="flex:none"><s>${f2(x.pd)}</s> <b>${f2(x.pd50)}</b></span></div>`).join('')}`:''}
+        ${o&&o.usciti&&o.usciti.length?`<h3>↩️ Tornano a prezzo pieno (rimettete il prezzo e togliete il pallino)</h3>${o.usciti.map(u=>`<div class="r"><span>${esc(u.n)}<br><small>${esc(u.motivo)}</small></span></div>`).join('')}`:''}
+        ${A?`<h3>Regola</h3><small>${esc(o?o.regola:'')}</small><div class="r"><button id="psoffr" class="x">🔄 Ricalcola adesso</button></div>`:''}
+        <div class="r"><button class="x" id="psoffx">Chiudi</button></div><small id="psoffm"></small></div>`;
+      d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>o&&kit(o,b.dataset.k));
+      d.querySelector('#psoffx').onclick=()=>d.remove();
+      const r=d.querySelector('#psoffr'); if(r) r.onclick=async()=>{ d.querySelector('#psoffm').textContent='Ricalcolo…'; try{ o=await calcolaOfferte(true); draw(); }catch(e){ d.querySelector('#psoffm').textContent='Errore: '+e.message; } };
+    };
+    draw();
+  }
+  window.psOfferte=offerte;
   window.claude=window.claude||{};
   window.claude.use=async function(k){
     if(k!=='db') return null; // il riconoscimento da foto funzionava solo dentro Claude
@@ -356,6 +450,7 @@
       const {data:{session}}=await sb.auth.getSession();
       utente=session&&session.user?session.user:await login();
       if(!(await profilo())) return null;
+      { stile(); const of=document.createElement('button'); of.id='psoff'; of.title='Offerte della settimana'; of.textContent='\u{1F3F7}\uFE0F'; of.onclick=offerte; document.body.appendChild(of); }
       if(!/caffe\.html$/.test(location.pathname)){ stile(); const cf=document.createElement('button'); cf.id='pscaf'; cf.title='Macchina caff\u00e8'; cf.textContent='\u2615'; cf.style.bottom='calc('+(ruolo==='admin'?364:84)+'px + env(safe-area-inset-bottom))'; cf.onclick=()=>{ location.href='caffe.html'; }; document.body.appendChild(cf); }
       if(ruolo==='admin'){ stile(); const vd=document.createElement('button'); vd.id='psvad'; vd.title='Portale Vado'; vd.textContent='\u{1F3B0}'; vd.onclick=()=>window.open('https://portal.vadosrl.com/','_blank','noopener'); document.body.appendChild(vd); }
       if(ruolo==='admin'){ stile(); const b=document.createElement('button'); b.id='psadm'; b.title='Collaboratori e dati'; b.textContent='👥'; b.onclick=pannello; document.body.appendChild(b);
