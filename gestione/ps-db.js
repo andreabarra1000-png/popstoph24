@@ -375,7 +375,7 @@
     ((vec&&vec.items)||[]).forEach(o=>{ const m=mac[o.n]; const s=(vec.settimana===sett)?o.sett:o.sett+1;
       if(!m||m.q<=0){ usciti.push({n:o.n,motivo:'finito: venduto tutto'}); return; }
       if(s>4){ usciti.push({n:o.n,motivo:'4 settimane in offerta e ancora fermo: torna a prezzo pieno, meglio non ricomprarlo'}); gia.add(o.n); return; }
-      items.push(Object.assign(riga(o.n,s),{inizio:o.inizio})); gia.add(o.n); });
+      const r=riga(o.n,s); ['pm','pm50','pd','pd50'].forEach(k=>{ if(o[k]!=null) r[k]=o[k]; }); items.push(Object.assign(r,{inizio:o.inizio})); gia.add(o.n); });
     const minCar=car.map(c=>(c.ts||'').slice(0,10)).filter(Boolean).sort()[0]||'2026-11-17';
     Object.keys(mac).forEach(n=>{ if(gia.has(n)||ALCOL.test(n)||!first[n]) return; const vecchio=first[n]<=minCar||(Date.now()-new Date(first[n]))/864e5>=21;
       if(!vecchio||(v21[n]||0)>1||(mac[n].q+dq(n))<2) return; items.push(Object.assign(riga(n,1),{inizio:ymd(oggi)})); });
@@ -388,6 +388,9 @@
     return doc;
   }
   window.psCalcolaOfferte=calcolaOfferte;
+  // usato dal giro automatico del lunedì dopo aver cambiato i prezzi delivery su Vado
+  window.psOfferteApplicate=async function(nota){ const o=await leggi('offerte/corrente'); if(!o) return null; o.delivery={applicato:true,ts:new Date().toISOString(),nota:nota||'',ripristinare:[]};
+    const {error}=await sb.from('docs').upsert({path:'offerte/corrente',data:o}); if(error) throw error; await sb.from('docs').upsert({path:'offerte/s-'+o.settimana,data:o}); return o.delivery; };
   function stampa(titolo,corpo){
     const w=window.open('','_blank'); if(!w){ alert('Il telefono ha bloccato la finestra: consenti i popup per questo sito.'); return; }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titolo)}</title><style>
