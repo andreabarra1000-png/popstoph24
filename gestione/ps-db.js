@@ -409,34 +409,71 @@
   // Alfonsino ha un listino suo: prima di scontare un prodotto lì, si salva il prezzo pieno di Alfonsino (pa) per poterlo rimettere.
   window.psOfferteAlfonsino=async function(prezzi){ const o=await leggi('offerte/corrente'); if(!o) return null; let n=0; (o.items||[]).forEach(x=>{ if(prezzi&&prezzi[x.n]!=null){ x.pa=prezzi[x.n]; n++; } });
     const {error}=await sb.from('docs').upsert({path:'offerte/corrente',data:o}); if(error) throw error; await sb.from('docs').upsert({path:'offerte/s-'+o.settimana,data:o}); return n; };
-  function stampa(titolo,corpo){
-    const w=window.open('','_blank'); if(!w){ alert('Il telefono ha bloccato la finestra: consenti i popup per questo sito.'); return; }
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titolo)}</title><style>
-    @page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#0b3d45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .pg{width:190mm;min-height:270mm;page-break-after:always;padding:0}.pg:last-child{page-break-after:auto}
-    .top{background:#0A8A8C;color:#fff;border-radius:6mm;padding:7mm 8mm;text-align:center}.top h1{margin:0;font-size:30pt;letter-spacing:1px}.top p{margin:2mm 0 0;font-size:14pt}
-    .meta{display:flex;align-items:center;gap:6mm;margin:6mm 0 4mm}.dot{width:26mm;height:26mm;border-radius:50%;background:#FFD23F;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17pt;color:#0b3d45;border:1.2mm solid #fff;box-shadow:0 0 0 .6mm #0b3d45;flex:none}
-    .meta b{font-size:16pt}table{width:100%;border-collapse:collapse;font-size:12.5pt}td{padding:2.6mm 2mm;border-bottom:.3mm solid #cfe3e6;vertical-align:middle}
-    td.p{text-align:right;white-space:nowrap}s{color:#789;font-size:11pt}.nw{font-weight:900;font-size:16pt;color:#c2185b}.pos{font-size:10pt;color:#567}
-    .ft{margin-top:6mm;font-size:11pt;text-align:center;color:#0A8A8C}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5mm;justify-items:center}
-    .pal{width:30mm;height:30mm;border-radius:50%;background:#FFD23F;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:16pt;border:.4mm dashed #999}.pal small{font-size:7pt;font-weight:700}
-    .bar{position:sticky;top:0;background:#fff;padding:8px;text-align:center;border-bottom:1px solid #ddd}.bar button{font-size:16px;padding:10px 16px;border:0;border-radius:10px;background:#0A8A8C;color:#fff;font-weight:700}
-    @media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">🖨️ Stampa o salva PDF</button></div>${corpo}</body></html>`);
-    w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(_){} },600);
+  function stampa(titolo,corpo,w0){
+    const w=w0||window.open('','_blank'); if(!w){ alert('Il telefono ha bloccato la finestra: consenti i popup per questo sito.'); return; }
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titolo)}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@600;800;900&display=swap" rel="stylesheet"><style>
+    @page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#e9eef0}body{font-family:Poppins,Arial,Helvetica,sans-serif;color:#06333a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .pg{width:210mm;height:297mm;margin:0 auto 8mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column}
+    .pg:last-child{page-break-after:auto}
+    .hd{position:relative;background:#0A8A8C;color:#fff;padding:9mm 10mm 13mm;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}
+    .hd:before{content:"";position:absolute;inset:-40mm;background:repeating-conic-gradient(from 0deg at 82% 40%,rgba(255,255,255,.10) 0 6deg,transparent 6deg 18deg)}
+    .hd .k{position:relative;font-weight:800;font-size:13pt;letter-spacing:3px;text-transform:uppercase;color:#FFD23F}
+    .hd h1{position:relative;margin:1mm 0 0;max-width:135mm;font-family:Anton,Impact,'Arial Narrow',sans-serif;font-weight:400;font-size:58pt;line-height:.95;letter-spacing:1px;text-transform:uppercase}
+    .hd h1 em{font-style:normal;color:#FFD23F}
+    .hd p{position:relative;margin:3mm 0 0;font-size:13pt;font-weight:600;max-width:120mm}
+    .burst{position:absolute;right:8mm;top:10mm;width:48mm;height:48mm;background:#FFD23F;color:#06333a;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-10deg);
+      clip-path:polygon(50% 0,61% 12%,75% 4%,79% 20%,95% 18%,91% 34%,100% 45%,90% 56%,98% 70%,82% 74%,80% 91%,65% 86%,55% 100%,45% 87%,30% 96%,26% 80%,9% 81%,13% 65%,0 55%,11% 44%,3% 29%,19% 25%,20% 8%,36% 13%)}
+    .burst b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:38pt;line-height:.9}.burst span{font-weight:900;font-size:10pt;letter-spacing:1px}
+    .info{display:flex;align-items:center;justify-content:space-between;gap:4mm;margin:1mm 10mm 3mm;font-size:10.5pt;font-weight:600}
+    .info .chip{background:#06333a;color:#fff;border-radius:20mm;padding:1.8mm 5mm;white-space:nowrap}.info .chip i{font-style:normal;color:#FFD23F}
+    .grid{flex:1;display:grid;gap:4mm;padding:2mm 10mm 6mm;align-content:start}.card{min-height:var(--h)}
+    .card{position:relative;border:.6mm solid #d6e8ea;border-radius:5mm;background:#fff;display:flex;align-items:center;gap:4mm;padding:3mm 4mm;box-shadow:0 1.2mm 0 #0A8A8C}
+    .ph{flex:none;width:var(--ph);height:var(--ph);border-radius:4mm;background:#f3f8f9;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .ph img{max-width:92%;max-height:92%;object-fit:contain}.ph .no{font-size:calc(var(--ph) * .5)}
+    .tx{flex:1;min-width:0}.nm{font-weight:800;font-size:var(--fn);line-height:1.15}.ps{margin-top:1mm;font-size:8.5pt;color:#4a6b70;font-weight:600}
+    .pr{margin-top:1.5mm;display:flex;align-items:baseline;gap:2.5mm;flex-wrap:wrap}.old{font-size:10pt;color:#7b8f93;text-decoration:line-through;text-decoration-color:#c2185b;text-decoration-thickness:.5mm;font-weight:600}
+    .new{font-family:Anton,Impact,sans-serif;font-size:var(--fp);line-height:1;color:#c2185b;letter-spacing:.5px}
+    .tag{position:absolute;top:-3mm;left:-3mm;width:15mm;height:15mm;border-radius:50%;background:#FFD23F;border:.8mm solid #fff;box-shadow:0 0 0 .4mm #06333a;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:9.5pt;transform:rotate(12deg)}
+    .ft{margin-top:auto;background:#06333a;color:#fff;padding:6mm 10mm;display:flex;align-items:center;justify-content:space-between;gap:6mm}
+    .ft .h24{font-family:Anton,Impact,sans-serif;font-size:26pt;line-height:1;color:#FFD23F}.ft .h24 small{display:block;font-family:Poppins,Arial,sans-serif;font-size:9pt;color:#fff;font-weight:600;letter-spacing:1px}
+    .ft .dl{text-align:right;font-size:10pt;font-weight:600}.ft .dl b{display:block;font-size:12pt;color:#7fe0e1}
+    .pals{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm;padding:8mm 10mm;justify-items:center}
+    .pal{width:32mm;height:32mm;background:#FFD23F;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#06333a;
+      clip-path:polygon(50% 0,61% 12%,75% 4%,79% 20%,95% 18%,91% 34%,100% 45%,90% 56%,98% 70%,82% 74%,80% 91%,65% 86%,55% 100%,45% 87%,30% 96%,26% 80%,9% 81%,13% 65%,0 55%,11% 44%,3% 29%,19% 25%,20% 8%,36% 13%)}
+    .pal b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:21pt;line-height:.9}.pal small{font-size:6.5pt;font-weight:900;letter-spacing:.5px}
+    .nota{padding:8mm 10mm 0;font-size:11pt;font-weight:600}
+    .bar{position:sticky;top:0;z-index:5;background:#fff;padding:8px;text-align:center;border-bottom:1px solid #ddd}.bar button{font-size:16px;padding:10px 16px;border:0;border-radius:10px;background:#0A8A8C;color:#fff;font-weight:700}
+    @media screen and (max-width:820px){.pg{zoom:.45}}
+    @media print{html,body{background:#fff}.bar{display:none}.pg{margin:0;zoom:1}}</style></head><body><div class="bar"><button onclick="print()">🖨️ Stampa o salva PDF</button></div>${corpo}</body></html>`);
+    w.document.close();
+    // stampa quando foto e caratteri sono pronti (massimo 5 secondi)
+    const pronto=()=>Promise.race([Promise.all([...w.document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r;}))).then(()=>w.document.fonts&&w.document.fonts.ready),new Promise(r=>setTimeout(r,5000))]);
+    setTimeout(()=>pronto().then(()=>{ try{ w.focus(); w.print(); }catch(_){} }),300);
   }
   const dt=s=>s?s.split('-').reverse().join('/'):'';
-  function pagLocandina(o,its,titolo,sotto){
-    return `<div class="pg"><div class="top"><h1>${titolo}</h1><p>${sotto}</p></div>
-      <div class="meta"><div class="dot">−50%</div><div><b>Cerca il pallino giallo sul prodotto:<br>costa la metà!</b><br>Offerte valide dal ${dt(o.da)} al ${dt(o.a)}, fino a esaurimento.</div></div>
-      <table>${its.map(x=>`<tr><td><b>${esc(x.n)}</b>${x.dove.length?`<div class="pos">${x.dove.map(d=>POS[d.m]+' · scomparto '+d.s).join(' · ')}</div>`:''}</td><td class="p">${x.pm?`<s>${f2(x.pm)}</s><br>`:''}<span class="nw">${x.pm50!=null?f2(x.pm50):''}</span></td></tr>`).join('')}</table>
-      <div class="ft">Pop Stop h24 · sempre aperti · anche a domicilio su Glovo, Just Eat, Deliveroo e Alfonsino</div></div>`;
+  const ICONA=n=>/acqua|water/i.test(n)?'💧':/pepper|cola|fanta|sprite|bibit|soda|tè|the |estath|succo|drink|lattina|ml\b/i.test(n)?'🥤':/nutella|cioccol|kinder|lion|kitkat|bueno|snicker|twix|mars|milka/i.test(n)?'🍫':/rasoi|gillette|venus|sapone|shampoo|dentifric|urine|test|cerott/i.test(n)?'🧴':/patatin|chips|pringles|takis|fonzies/i.test(n)?'🍟':'🛒';
+  function pagLocandina(o,its,kick,titolo,sotto,foto){
+    const n=its.length, col=n<=8?2:n<=15?3:4, righe=Math.max(1,Math.ceil(n/col));
+    const hRiga=Math.min(52,Math.floor((178-(righe-1)*4)/righe));
+    const ph=Math.max(16,Math.min(40,hRiga-8)), fn=col===2?(hRiga>34?13:11.5):col===3?10:8.5, fp=col===2?(hRiga>34?30:24):col===3?20:16;
+    const card=x=>{ const u=foto&&foto[x.n];
+      return `<div class="card"><div class="tag">−50%</div><div class="ph">${u?`<img src="${esc(u)}" alt="">`:`<span class="no">${ICONA(x.n)}</span>`}</div>
+      <div class="tx"><div class="nm">${esc(x.n)}</div>${x.dove.length?`<div class="ps">📍 ${x.dove.map(d=>POS[d.m]+' · scomparto '+d.s).join(' · ')}</div>`:''}
+      <div class="pr">${x.pm?`<span class="old">${f2(x.pm)}</span>`:''}<span class="new">${x.pm50!=null?f2(x.pm50):''}</span></div></div></div>`; };
+    return `<div class="pg"><div class="hd"><div class="burst"><b>−50%</b><span>METÀ PREZZO</span></div>
+      <div class="k">${kick}</div><h1>${titolo}</h1><p>${sotto}</p></div>
+      <div class="info"><span>🟡 Cerca il <b>pallino giallo</b> sullo scomparto: paghi la metà!</span><span class="chip">dal ${dt(o.da)} al <i>${dt(o.a)}</i> · fino a esaurimento</span></div>
+      <div class="grid" style="grid-template-columns:repeat(${col},1fr);--ph:${ph}mm;--fn:${fn}pt;--fp:${fp}pt;--h:${hRiga}mm">${its.map(card).join('')}</div>
+      <div class="ft"><div class="h24">POP STOP H24<small>SEMPRE APERTI · GIORNO E NOTTE</small></div><div class="dl"><b>Anche a domicilio 🛵</b>Glovo · Just Eat · Deliveroo · Alfonsino</div></div></div>`;
   }
-  function kit(o,cosa){
-    const its=o.items||[]; let h='';
-    if(cosa==='tutto'||cosa==='gen') h+=pagLocandina(o,its,'OFFERTE DELLA SETTIMANA','Prodotti a metà prezzo in tutte le macchine');
-    if(cosa==='tutto'||cosa==='mac') Object.keys(POS).forEach(m=>{ const L=its.filter(x=>x.dove.some(d=>d.m===m)); if(L.length) h+=pagLocandina(o,L.map(x=>Object.assign({},x,{dove:x.dove.filter(d=>d.m===m)})),'OFFERTE −50%','In questa macchina ('+POS[m]+')'); });
-    if(cosa==='tutto'||cosa==='pal'){ const n=Math.max(25,Math.ceil((its.reduce((a,x)=>a+x.dove.length,0)+5)/5)*5); h+=`<div class="pg"><p style="font-size:11pt">Pallini da ritagliare e attaccare sul prodotto o sul numero dello scomparto (${its.reduce((a,x)=>a+x.dove.length,0)} scomparti in offerta, più qualcuno di scorta). Meglio su carta adesiva.</p><div class="grid">${Array.from({length:n},()=>'<div class="pal">−50%<small>OFFERTA</small></div>').join('')}</div></div>`; }
-    stampa('Kit offerte '+dt(o.da),h);
+  async function kit(o,cosa){
+    const w=window.open('','_blank'); if(w) w.document.write('<p style="font-family:sans-serif;padding:20px">Preparo il kit…</p>');
+    const its=o.items||[]; let h=''; let foto={}; try{ const f=await leggi('catalogo/foto'); foto=(f&&f.foto)||{}; }catch(_){}
+    if(cosa==='tutto'||cosa==='gen') h+=pagLocandina(o,its,'Offerte della settimana','<em>Metà</em> prezzo!','Questi prodotti costano la metà in tutte le macchine, finché ci sono.',foto);
+    if(cosa==='tutto'||cosa==='mac') Object.keys(POS).forEach(m=>{ const L=its.filter(x=>x.dove.some(d=>d.m===m)); if(L.length) h+=pagLocandina(o,L.map(x=>Object.assign({},x,{dove:x.dove.filter(d=>d.m===m)})),'In questa macchina','Offerte <em>−50%</em>','Questa è la '+POS[m]+': ecco cosa costa la metà qui dentro.',foto); });
+    if(cosa==='tutto'||cosa==='pal'){ const q=its.reduce((a,x)=>a+x.dove.length,0); const n=Math.max(25,Math.ceil((q+5)/5)*5); h+=`<div class="pg"><div class="nota">Pallini da ritagliare e attaccare sul prodotto o sul numero dello scomparto (${q} scomparti in offerta, più qualcuno di scorta). Meglio su carta adesiva.</div><div class="pals">${Array.from({length:n},()=>'<div class="pal"><b>−50%</b><small>OFFERTA</small></div>').join('')}</div></div>`; }
+    if(w) w.document.open(); stampa('Kit offerte '+dt(o.da),h,w);
   }
   async function offerte(){
     stile(); const d=document.createElement('div'); d.id='psdlg'; d.onclick=e=>{ if(e.target===d) d.remove(); };
