@@ -358,7 +358,9 @@
   const POS={TCN41:'1ª macchina da sinistra',TCN42:'2ª macchina da sinistra',TCN43:'2ª macchina da destra',TCN44:'1ª macchina da destra'};
   const ALCOL=/birr|heineken|corona|tennent|peroni|moretti|ceres|beck|budweiser|vino|champagne|prosecco|spritz|jack daniel|gin\b|vodka|rum\b|whisk|amaro|liquor|cocktail|baileys|ichnusa|nastro azzurro|desperados|bud\b|breezer|bacardi|smirnoff|martini|aperol|campari|sake|soju|seltzer|sidro|cider/i;
   const f2=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
-  const giu05=n=>Math.floor(n*20+1e-6)/20, su05=n=>Math.ceil(n*20-1e-6)/20;
+  // Prezzi in macchina sempre tondi ai 10 centesimi: le macchine non accettano le monete da 5 cent (Andrea, 09/12/2026).
+  const giu05=n=>Math.floor(n*10+1e-6)/10, su05=n=>Math.ceil(n*10-1e-6)/10;
+  const tondo=x=>{ if(x&&x.pm50!=null&&Math.abs(x.pm50*10-Math.round(x.pm50*10))>1e-6){ x.pm50=x.pm?Math.max(giu05(x.pm/2),su05(x.costo||0)):su05(x.pm50); } return x; };
   const x9=n=>Math.max(0.49,Math.round(n*10)/10-0.01), x9su=n=>{ let v=Math.ceil(n*10-1e-6)/10-0.01; if(v<n) v+=0.1; return Math.round(v*100)/100; };
   const isoSett=d=>{ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const g=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-g+3); const y=new Date(Date.UTC(t.getUTCFullYear(),0,4)); return t.getUTCFullYear()+'-W'+String(1+Math.round(((t-y)/864e5-3+((y.getUTCDay()+6)%7))/7)).padStart(2,'0'); };
   const ymd=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
@@ -383,7 +385,7 @@
     ((vec&&vec.items)||[]).forEach(o=>{ const m=mac[o.n]; const s=(vec.settimana===sett)?o.sett:o.sett+1;
       if(!m||m.q<=0){ usciti.push({n:o.n,motivo:'finito: venduto tutto'}); return; }
       if(s>4){ usciti.push({n:o.n,motivo:'4 settimane in offerta e ancora fermo: torna a prezzo pieno, meglio non ricomprarlo'}); gia.add(o.n); escl.add(o.n); return; }
-      const r=riga(o.n,s); ['pm','pm50','pd','pd50','pa'].forEach(k=>{ if(o[k]!=null) r[k]=o[k]; }); items.push(Object.assign(r,{inizio:o.inizio})); gia.add(o.n); });
+      const r=riga(o.n,s); ['pm','pm50','pd','pd50','pa'].forEach(k=>{ if(o[k]!=null) r[k]=o[k]; }); tondo(r); items.push(Object.assign(r,{inizio:o.inizio})); gia.add(o.n); });
     const minCar=car.map(c=>(c.ts||'').slice(0,10)).filter(Boolean).sort()[0]||'2026-11-17';
     Object.keys(mac).forEach(n=>{ if(gia.has(n)||escl.has(n)||ALCOL.test(n)||!first[n]) return; const vecchio=first[n]<=minCar||(Date.now()-new Date(first[n]))/864e5>=21;
       if(!vecchio||(v21[n]||0)>1||(mac[n].q+dq(n))<2) return; items.push(Object.assign(riga(n,1),{inizio:ymd(oggi)})); });
@@ -484,7 +486,7 @@
   async function offerte(){
     stile(); const d=document.createElement('div'); d.id='psdlg'; d.onclick=e=>{ if(e.target===d) d.remove(); };
     d.innerHTML='<div class="b"><h2>🏷️ Offerte della settimana</h2><p>Carico…</p></div>'; document.body.appendChild(d);
-    let o=await leggi('offerte/corrente');
+    let o=await leggi('offerte/corrente'); if(o&&o.items) o.items.forEach(tondo);
     if(ruolo==='admin'&&(!o||o.settimana!==isoSett(new Date()))){ try{ o=await calcolaOfferte(); }catch(e){ d.querySelector('p').textContent='Errore: '+e.message; return; } }
     const draw=()=>{ const its=(o&&o.items)||[], A=ruolo==='admin';
       const per={}; its.forEach(x=>x.dove.forEach(dv=>(per[dv.m]=per[dv.m]||[]).push([x,dv])));
