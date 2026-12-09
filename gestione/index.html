@@ -509,14 +509,14 @@ function rowHTML(i){ const pm=perMac(i.n), tags=Object.entries(pm).map(([m,q])=>
   <span class="pill ${st(i.qe)}">${i.qe}<small>macchine</small></span><span class="pill ${i.qd>0?'dep':'neu'}">${Math.max(0,i.qd)}<small>deposito</small></span></div>`; }
 
 // Cosa mettere al posto di un prodotto finito (Andrea, 09/12/2026): prodotti che sono in deposito ma in nessuna macchina,
-// stesso reparto se possibile, i più venduti in passato prima. Ogni prodotto viene proposto una volta sola per giro.
+// solo dello stesso reparto (stesso tipo di spirale), i più venduti in passato prima. Ogni prodotto viene proposto una volta sola per giro.
 let _sost=null, _sostKey='';
 function inDepNonInMacchina(){ const inM=new Set(slots().map(x=>x.n)); return Object.keys(S.dep||{}).filter(n=>!inM.has(n)&&depQ(n)>0); }
 function storVel(n){ const h=H()[n]; return h?(+h[0]||0)/Math.max(1,+h[3]||30):vel(n); }
-function sostituti(n,usati,k){ const c=cat(n), al=c==='alcol'; const cand=inDepNonInMacchina().filter(x=>!usati.has(x)&&(al||cat(x)!=='alcol'));
+function sostituti(n,usati,k){ const c=cat(n), al=c==='alcol'; const cand=inDepNonInMacchina().filter(x=>!usati.has(x)&&cat(x)===c&&(al||cat(x)!=='alcol'));
   const sc=x=>(cat(x)===c?100:0)+storVel(x)*10+Math.min(5,depQ(x))/10;
   return cand.sort((a,b)=>sc(b)-sc(a)).slice(0,k||2); }
-function sostMap(){ const key=(S.mac?.updatedAt||'')+'|'+Object.keys(S.dep||{}).length+'|'+JSON.stringify(Object.values(S.dep||{}).map(b=>b&&b.ts)).length; if(_sost&&_sostKey===key) return _sost; _sostKey=key;
+function sostMap(){ const key=(S.mac?.updatedAt||'')+'|'+JSON.stringify(S.dep||{}).length+'|'+(S.stock?.updatedAt||''); if(_sost&&_sostKey===key) return _sost; _sostKey=key;
   const out={}, usati=new Set(); if(!S.mac) return _sost=out;
   const vuoti=MACS.flatMap(macSlots).filter(x=>x.q<=0&&depQ(x.n)<=0).sort((a,b)=>storVel(b.n)-storVel(a.n));
   vuoti.forEach(x=>{ const l=sostituti(x.n,usati,2); l.forEach(y=>usati.add(y)); if(l.length) out[x.m+'|'+x.s]=l; }); return _sost=out; }
