@@ -1,6 +1,6 @@
 {
- "ultimoFormato": "ricarica",
- "ultimoGiorno": "2026-12-10",
+ "ultimoFormato": "notte",
+ "ultimoGiorno": "2026-12-11",
  "storico": [
   {
    "giorno": "2026-12-02",
@@ -33,6 +33,10 @@
   {
    "giorno": "2026-12-10",
    "formato": "ricarica"
+  },
+  {
+   "giorno": "2026-12-11",
+   "formato": "notte"
   }
  ]
 }
