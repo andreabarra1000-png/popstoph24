@@ -1254,6 +1254,7 @@ S.nvT=S.nvT||'idee'; S.nvSc=S.nvSc||{};
 function fmtP(n){ const x=String(n).toLowerCase();
   if(/urin|steril|carte da gioco|modiano|accendin|stilo|energizer|duracell|tampax|lycia|assorbent|\bpile\b|batteri|caricator|cavo |preserv|durex|control|test di|tampon|mascherin|guanti|ombrell/.test(x)) return 'servizio';
   if(/pok[eé]mon|one piece|magic|booster|yu-?gi|carte collez|panini|figurin/.test(x)) return 'carte';
+  if(/crostatin|abc della merenda|merendin/.test(x)) return 'biscotti';
   if(/acqua|water/.test(x)&&!/tonic/.test(x)) return 'acqua';
   if(/(50|33|25|35,5|35\.5)\s?cl|\b(330|250|355|500|473|440|400|200|220)\s?ml|lattina|\bcan\b|bottigli|\b0[,.]5\s?l/.test(x)||/red ?bull|monster|coca|pepsi|fanta|sprite|tennent|heineken|corona|peroni|estath|lemon ?soda|schweppes|dr ?pepper|capri.?sun|fritz|breezer|powerade|gatorade|prime\b|starbucks|santal|yoga|succo/.test(x)) return /500\s?ml|50\s?cl|0[,.]5\s?l|473|440/.test(x)?'bottiglia':'lattina';
   if(/patatin|chips|pringles|takis|lay'?s|san carlo|cheetos|doritos|popcorn|salatin|arachid|tarall|crackers|fonzies|rustica|highlander|amica|pai\b|tuc\b/.test(x)) return 'busta';
@@ -1271,14 +1272,14 @@ function spiraliLente(){ const cm=costMap(), out=[];
     const c=cm[x.n]?+cm[x.n].c:null, iva=cm[x.n]?.iva?+cm[x.n].iva:(/lattina|bottiglia|acqua|igiene/.test(fmtP(x.n))?22:10); const mu=c!=null&&x.p?x.p/(1+iva/100)-c:null;
     const h=H()[x.n]; out.push({m,s:x.s,n:x.n,p:x.p,q:x.q,f:fmtP(x.n),pz:v,eur:mu!=null?v*mu:null,gg:h?h[3]:null}); }));
   return out.sort((a,b)=>(a.eur??a.pz*0.5)-(b.eur??b.pz*0.5)); }
-function sostPer(n,k=2){ const f=fmtP(n), ok=FMTOK[f]||[f], L=spiraliLente().filter(x=>ok.includes(x.f)&&!/acqua|sorgesana|lilia/i.test(x.n)&&(x.gg==null||x.gg>=14)); const seen=new Set(); return L.filter(x=>{ const k2=x.n; if(seen.has(k2)) return false; seen.add(k2); return true; }).slice(0,k); }
+function sostPer(n,k=2){ const f=fmtP(n), ok=FMTOK[f]||[f], U=S._nvUsed||new Set(), L=(S._nvLente||spiraliLente()).filter(x=>ok.includes(x.f)&&!/acqua|sorgesana|lilia/i.test(x.n)&&(x.gg==null||x.gg>=14)); const seen=new Set(); let r=L.filter(x=>{ if(seen.has(x.n)||U.has(x.n)) return false; seen.add(x.n); return true; }).slice(0,k); if(!r.length) r=L.slice(0,k); r.forEach(x=>U.add(x.n)); S._nvUsed=U; return r; }
 const swHtml=n=>{ const l=sostPer(n); if(!l.length) return `<div class="sw">🎯 Nessuna spirale adatta da liberare: va in uno scomparto vuoto o nuovo.</div>`; return `<div class="sw">🎯 <b>Mettilo al posto di:</b>${l.map(x=>`<div class="r">• ${emo(x.n)} <span style="flex:1">${esc(x.n)} <small style="display:block;font-weight:600">${MACNUM[x.m]||x.m}, scomparto ${x.s} · vende ${x.pz<1?'meno di 1':Math.round(x.pz)} al mese${isAdm()&&x.eur!=null?' · ti resta '+eur0(x.eur)+' al mese':''}</small></span></div>`).join('')}</div>`; };
 const nvNorm=n=>String(n).toLowerCase().replace(/[^a-z0-9]/g,'');
 function nvCard(o){ const sc=S.nvSc[nvNorm(o.n)]||{}; const st=sc.stato;
   return `<div class="nvc"><div class="nvh"><div class="ph">${o.img?`<img src="${esc(o.img)}" alt="" loading="lazy">`:emo(o.n)}</div><div class="nm"><div class="t">${esc(o.n)}</div><small>${o.tag?`<span class="tagx">${esc(o.tag)}</span>`:''}${FMTL[fmtP(o.n)]}${o.dove?' · 🛒 '+esc(o.dove):''}</small></div></div>
    ${o.perche?`<div class="nvp">${o.perche}</div>`:''}${swHtml(o.n)}
    <div class="nvb">${st==='prova'?`<button class="p" data-nvs="${esc(o.n)}" data-nvv="">🧪 In prova dal ${new Date(sc.ts).toLocaleDateString('it-IT')} · annulla</button>`:`<button class="p" data-nvs="${esc(o.n)}" data-nvv="prova">🧪 Lo provo</button><button data-nvs="${esc(o.n)}" data-nvv="no">👎 Non mi interessa</button>`}</div></div>`; }
-function renderNuovi(){ const box=$('#nv'); if(!box) return; const idee=(S.nvIdee&&S.nvIdee.items)||[], vado=(S.nvVado&&S.nvVado.items)||[];
+function renderNuovi(){ const box=$('#nv'); if(!box) return; S._nvUsed=new Set(); S._nvLente=spiraliLente(); const idee=(S.nvIdee&&S.nvIdee.items)||[], vado=(S.nvVado&&S.nvVado.items)||[];
   const haiL=items().map(i=>nvNorm(i.n)); const haiS=new Set(haiL); const hai={has:k=>haiS.has(k)||(k.length>=8&&haiL.some(h=>h.startsWith(k)||k.startsWith(h)))};
   const nasc=x=>(S.nvSc[nvNorm(x.n)]||{}).stato==='no';
   const okCat=x=>!x.alcol&&!/fiori|chrysanth|lysimach|garze|clism|disinfett|flaconcin|strauss|herbas|trauer|amarillis|pianta|vaso|sigarett|tabacc|vape|liquido|ricarica telef/i.test(x.n);
