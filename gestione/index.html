@@ -283,6 +283,15 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 10px calc(10px +
 .cc-go{font-size:30px;font-weight:900;opacity:.8}
 .hd{padding-right:56px}
 
+
+/* ---------- prodotti nuovi ---------- */
+.nvc{background:var(--card);border-radius:var(--r);margin-bottom:12px;box-shadow:0 2px 0 var(--line);padding:12px}
+.nvh{display:flex;gap:11px;align-items:center}.nvh .ph{width:56px;height:56px;border-radius:14px;background:#f3f8f9;display:grid;place-items:center;font-size:28px;flex:none;overflow:hidden}.nvh .ph img{max-width:92%;max-height:92%;object-fit:contain}
+.nvh .nm{flex:1;min-width:0}.nvh .t{font-weight:800;font-size:16px;line-height:1.2}.nvh small{display:block;color:var(--mute);font-weight:700;font-size:13px;margin-top:3px}
+.nvp{margin-top:8px;font-size:14px;font-weight:700;line-height:1.35}.nvp b{color:var(--teal-d)}
+.sw{margin-top:9px;background:var(--teal-xl);border-radius:14px;padding:9px 11px;font-size:13.5px;font-weight:700;color:#0b5f61}.sw b{color:var(--teal-d)}.sw .r{display:flex;gap:8px;align-items:center;padding:3px 0}
+.nvb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.nvb button{flex:1;min-width:30%;border-radius:12px;padding:9px 8px;font-weight:800;font-size:13.5px;background:#eef3f3;color:var(--teal-d)}.nvb button.p{background:var(--teal-d);color:#fff}
+.tagx{display:inline-block;background:var(--yel-l);color:#7a5c00;border-radius:8px;padding:2px 7px;font-size:11.5px;font-weight:900;margin-right:4px}
 /* ---------- ordini delivery live ---------- */
 .ordc{background:var(--card);border-radius:var(--r);margin-bottom:12px;box-shadow:0 2px 0 var(--line);overflow:hidden}
 .ordh{display:flex;align-items:center;gap:11px;padding:12px;width:100%;text-align:left}
@@ -340,6 +349,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 10px calc(10px +
       <button class="act a1" data-carica="Deposito"><span class="em">📦</span>È arrivata merce</button>
       <button class="act a2" data-go="giro"><span class="em">🧺</span>Giro di ricarica</button>
       <button class="act a3" data-go="idee" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px"><span class="em" style="font-size:28px">💡</span>Idee per guadagnare di più</button>
+      <button class="act a1" data-go="nuovi" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;background:linear-gradient(135deg,#ffd23f,#ffb300);color:#3a2c00"><span class="em" style="font-size:28px">🆕</span>Prodotti nuovi da provare</button>
     </div>
     <div id="al-box"></div>
     <div id="ord-box"></div>
@@ -421,6 +431,14 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 10px calc(10px +
     <div class="card" id="r-list"></div>
     <button class="bigbtn sec" id="copy">📋 Copia la lista per il fornitore</button>
     <div class="note" style="margin-top:12px">Tocca il cerchio quando hai ordinato un prodotto. "Confezione intera" arrotonda alla confezione del fornitore. Spesa calcolata sull'ultimo costo d'acquisto, IVA esclusa.</div>
+  </section>
+
+  <!-- PRODOTTI NUOVI -->
+  <section class="view" id="v-nuovi">
+    <div class="ttl">🆕 Prodotti nuovi da provare</div>
+    <div class="sub">Novità da comprare al cash &amp; carry o dai fornitori, e in quale spirale metterle al posto di un prodotto che vende poco.</div>
+    <div class="chips" id="nv-tabs"></div>
+    <div id="nv"></div>
   </section>
 
   <!-- ORDINI DELIVERY -->
@@ -1122,7 +1140,7 @@ $('#r-cam').onclick=()=>$('#r-file').click();
 $('#r-file').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) scanPhoto(f); };
 
 // ---------- navigazione ed eventi ----------
-function go(v){ if(shOpen) closeSheet(); document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v)); document.querySelectorAll('.nv button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); scrollTo(0,0); }
+function go(v){ if(v==='nuovi') setTimeout(renderNuovi,0); if(shOpen) closeSheet(); document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v)); document.querySelectorAll('.nv button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); scrollTo(0,0); }
 document.addEventListener('click',e=>{
   const t=e.target;
   const n=t.closest('.nv button'); if(n){ go(n.dataset.v); return; }
@@ -1142,6 +1160,8 @@ document.addEventListener('click',e=>{
   const cmo=t.closest('[data-cm]'); if(cmo){ S.catMode=cmo.dataset.cm; renderS2(); return; }
   const idl=t.closest('[data-idee]'); if(idl){ S.ideeTab=idl.dataset.idee; renderIdee(); go('idee'); return; }
   const pr=t.closest('[data-prod]'); if(pr){ sheetProd(pr.dataset.prod); return; }
+  const nvt=t.closest('[data-nvt]'); if(nvt){ S.nvT=nvt.dataset.nvt; renderNuovi(); return; }
+  const nvs=t.closest('[data-nvs]'); if(nvs){ nvSet(nvs.dataset.nvs,nvs.dataset.nvv); return; }
   const osd=t.closest('[data-osd]'); if(osd){ oSheet(osd.dataset.osd,osd.dataset.oa); return; }
   const ofl=t.closest('[data-oflt]'); if(ofl){ S.oF=ofl.dataset.oflt; renderOrd(); $('#o-flt').scrollIntoView({behavior:'smooth'}); return; }
   const ope=t.closest('[data-oper]'); if(ope){ S.oP=+ope.dataset.oper; renderOrd(); return; }
@@ -1227,6 +1247,55 @@ $('#c-save').onclick=async()=>{
 };
 
 
+
+// ---------- prodotti nuovi da provare ----------
+S.nvT=S.nvT||'idee'; S.nvSc=S.nvSc||{};
+// formato del prodotto: decide in quale spirale può andare
+function fmtP(n){ const x=String(n).toLowerCase();
+  if(/pok[eé]mon|one piece|magic|booster|yu-?gi|carte collez|panini|figurin/.test(x)) return 'carte';
+  if(/acqua|water/.test(x)&&!/tonic/.test(x)) return 'acqua';
+  if(/(50|33|25|35,5|35\.5)\s?cl|\b(330|250|355|500|473|440|400|200|220)\s?ml|lattina|\bcan\b|bottigli|\b0[,.]5\s?l/.test(x)||/red ?bull|monster|coca|pepsi|fanta|sprite|tennent|heineken|corona|peroni|estath|lemon ?soda|schweppes|dr ?pepper|capri.?sun|fritz|breezer|powerade|gatorade|prime\b|starbucks|santal|yoga|succo/.test(x)) return /500\s?ml|50\s?cl|0[,.]5\s?l|473|440/.test(x)?'bottiglia':'lattina';
+  if(/patatin|chips|pringles|takis|lay'?s|san carlo|cheetos|doritos|popcorn|salatin|arachid|tarall|crackers|fonzies|rustica|highlander|amica|pai\b|tuc\b/.test(x)) return 'busta';
+  if(/haribo|caramell|gomm|chewing|mentos|tic ?tac|vivident|lecca|chupa|skittles|m&m|smarties|jelly|liquiriz|marshmallow/.test(x)) return 'caramelle';
+  if(/cookies|biscott|oreo|ringo|baiocchi|pan di stelle|gocciole|abbracci|tarallucci|crostatin|plumcake|merendin|brioche|kinder (delice|brioss|colazione)|fiesta|buondi|pain/.test(x)) return 'biscotti';
+  if(/tramezzin|panino|salam|biraghin|beretta|cracker|sandwich/.test(x)) return 'fresco';
+  if(/gillette|venus|veet|preserv|control|durex|assorbent|lines|fazzolett|dentifric|spazzolin|sapone|shampoo|cerott|labello|test /.test(x)) return 'igiene';
+  return 'dolce'; }
+const FMTL={carte:'🃏 carte da collezione',acqua:'💧 acqua',lattina:'🥫 lattina',bottiglia:'🍾 bottiglia',busta:'🥔 busta salata',caramelle:'🍬 caramelle',biscotti:'🍪 biscotti/merendine',fresco:'🥪 fresco',igiene:'🧴 igiene',dolce:'🍫 snack dolce'};
+const FMTOK={carte:['carte','caramelle','dolce'],lattina:['lattina'],bottiglia:['bottiglia','acqua'],acqua:['acqua','bottiglia'],busta:['busta'],caramelle:['caramelle','dolce','carte'],biscotti:['biscotti','dolce'],dolce:['dolce','caramelle','biscotti'],fresco:['fresco'],igiene:['igiene','dolce','caramelle']};
+const MACNUM={TCN41:'Macchina 1',TCN42:'Macchina 2',TCN43:'Macchina 3',TCN44:'Macchina 4'};
+// quanto rende ogni scomparto al mese (pezzi × margine), il più lento per primo
+function spiraliLente(){ const cm=costMap(), out=[];
+  MACS.forEach(m=>macSlots(m).forEach(x=>{ if(!x.n) return; const nSl=MACS.reduce((a,mm)=>a+macSlots(mm).filter(y=>y.n===x.n).length,0)||1; const v=vel(x.n)*30/nSl;
+    const c=cm[x.n]?+cm[x.n].c:null, iva=cm[x.n]?.iva?+cm[x.n].iva:(/lattina|bottiglia|acqua|igiene/.test(fmtP(x.n))?22:10); const mu=c!=null&&x.p?x.p/(1+iva/100)-c:null;
+    const h=H()[x.n]; out.push({m,s:x.s,n:x.n,p:x.p,q:x.q,f:fmtP(x.n),pz:v,eur:mu!=null?v*mu:null,gg:h?h[3]:null}); }));
+  return out.sort((a,b)=>(a.eur??a.pz*0.5)-(b.eur??b.pz*0.5)); }
+function sostPer(n,k=2){ const f=fmtP(n), ok=FMTOK[f]||[f], L=spiraliLente().filter(x=>ok.includes(x.f)&&!/acqua|sorgesana|lilia/i.test(x.n)&&(x.gg==null||x.gg>=14)); const seen=new Set(); return L.filter(x=>{ const k2=x.n; if(seen.has(k2)) return false; seen.add(k2); return true; }).slice(0,k); }
+const swHtml=n=>{ const l=sostPer(n); if(!l.length) return `<div class="sw">🎯 Nessuna spirale adatta da liberare: va in uno scomparto vuoto o nuovo.</div>`; return `<div class="sw">🎯 <b>Mettilo al posto di:</b>${l.map(x=>`<div class="r">• ${emo(x.n)} <span style="flex:1">${esc(x.n)} <small style="display:block;font-weight:600">${MACNUM[x.m]||x.m}, scomparto ${x.s} · vende ${x.pz<1?'meno di 1':Math.round(x.pz)} al mese${isAdm()&&x.eur!=null?' · ti resta '+eur0(x.eur)+' al mese':''}</small></span></div>`).join('')}</div>`; };
+const nvNorm=n=>String(n).toLowerCase().replace(/[^a-z0-9]/g,'');
+function nvCard(o){ const sc=S.nvSc[nvNorm(o.n)]||{}; const st=sc.stato;
+  return `<div class="nvc"><div class="nvh"><div class="ph">${o.img?`<img src="${esc(o.img)}" alt="" loading="lazy">`:emo(o.n)}</div><div class="nm"><div class="t">${esc(o.n)}</div><small>${o.tag?`<span class="tagx">${esc(o.tag)}</span>`:''}${FMTL[fmtP(o.n)]}${o.dove?' · 🛒 '+esc(o.dove):''}</small></div></div>
+   ${o.perche?`<div class="nvp">${o.perche}</div>`:''}${swHtml(o.n)}
+   <div class="nvb">${st==='prova'?`<button class="p" data-nvs="${esc(o.n)}" data-nvv="">🧪 In prova dal ${new Date(sc.ts).toLocaleDateString('it-IT')} · annulla</button>`:`<button class="p" data-nvs="${esc(o.n)}" data-nvv="prova">🧪 Lo provo</button><button data-nvs="${esc(o.n)}" data-nvv="no">👎 Non mi interessa</button>`}</div></div>`; }
+function renderNuovi(){ const box=$('#nv'); if(!box) return; const idee=(S.nvIdee&&S.nvIdee.items)||[], vado=(S.nvVado&&S.nvVado.items)||[];
+  const hai=new Set(items().map(i=>nvNorm(i.n)));
+  const nasc=x=>(S.nvSc[nvNorm(x.n)]||{}).stato==='no';
+  const okCat=x=>!x.alcol&&!/fiori|chrysanth|lysimach|garze|clism|disinfett|flaconcin|strauss|herbas|trauer|amarillis|pianta|vaso|sigarett|tabacc|vape|liquido|ricarica telef/i.test(x.n);
+  const V=vado.filter(x=>okCat(x)&&!hai.has(nvNorm(x.n))&&!nasc(x)).slice(0,60).map(x=>({n:x.n,img:x.img,tag:'nuovo su Vado',dove:'cash & carry / fornitori',perche:'Caricato da poco nel catalogo Vado da altri gestori: ha già la foto, si aggiunge al menù in un attimo.'}));
+  const cm=costMap(); const fatti=Object.keys(cm).filter(n=>!hai.has(nvNorm(n))&&!nasc({n})&&!/stima/i.test(cm[n].fornitore||'')).map(n=>({n,tag:'già comprato',dove:cm[n].fornitore||'',perche:`L'hai già comprato${cm[n].data?' il '+esc(cm[n].data):''}${isAdm()?' a '+eur3(+cm[n].c)+' a pezzo':''}: oggi non c'è né in macchina né in deposito.`}));
+  const I=idee.filter(x=>!hai.has(nvNorm(x.n))&&!nasc(x));
+  const prova=[...idee,...V,...fatti].filter(x=>(S.nvSc[nvNorm(x.n)]||{}).stato==='prova');
+  const T={idee:['💡 Da provare',I.length],vado:['📦 Nuovi su Vado',V.length],fatti:['🔁 Già comprati',fatti.length],lente:['🐢 Spirali lente',''],prova:['🧪 In prova',prova.length]};
+  $('#nv-tabs').innerHTML=Object.entries(T).map(([k,[t,n]])=>`<button class="chip ${S.nvT===k?'on':''}" data-nvt="${k}">${t}${n!==''?' · '+n:''}</button>`).join('');
+  let h='';
+  if(S.nvT==='idee') h=(S.nvIdee?.aggiornato?`<div class="sub">Scelti da Claude il ${new Date(S.nvIdee.aggiornato).toLocaleDateString('it-IT')} guardando le novità del mercato e quello che vende di più da noi.</div>`:'')+(I.length?I.map(nvCard).join(''):'<div class="empty"><span class="em">💡</span>Nessuna idea al momento</div>');
+  else if(S.nvT==='vado') h=`<div class="sub">I prodotti caricati più di recente nel catalogo Vado (${(S.nvVado?.totaleCatalogo||0).toLocaleString('it-IT')} prodotti in tutto). Senza alcolici e senza quelli che hai già.</div>`+(V.length?V.map(nvCard).join(''):'<div class="empty">Nessuna novità</div>');
+  else if(S.nvT==='fatti') h=`<div class="sub">Prodotti delle fatture dei fornitori che oggi non hai più: puoi riprovarli.</div>`+(fatti.length?fatti.slice(0,60).map(nvCard).join(''):'<div class="empty">Nessuno</div>');
+  else if(S.nvT==='lente'){ const L=spiraliLente().filter(x=>!/acqua|sorgesana|lilia/i.test(x.n)).slice(0,25);
+    h=`<div class="sub">Gli scomparti che rendono meno al mese: sono i primi da liberare per un prodotto nuovo.</div>`+card(L.map(x=>`<div class="row"><div class="av" data-prod="${esc(x.n)}">${emo(x.n)}</div><div class="nm"><div class="t" data-prod="${esc(x.n)}">${esc(x.n)}</div><small>${MEMO[x.m]} ${MACNUM[x.m]}, scomparto ${x.s} · ${FMTL[x.f]}${x.gg!=null&&x.gg<14?' · in macchina da poco':''}</small></div><span class="pill ${x.pz<2?'zero':'low'}">${x.pz<1?'<1':Math.round(x.pz)}/mese${isAdm()&&x.eur!=null?' · '+eur0(x.eur):''}</span></div>`).join('')); }
+  else if(S.nvT==='prova'){ h=`<div class="sub">I prodotti che stai provando. Dopo 2–3 settimane guarda quanto vendono rispetto a quello che hanno sostituito.</div>`+(prova.length?prova.map(o=>{ const sc=S.nvSc[nvNorm(o.n)]; const it=items().find(i=>nvNorm(i.n)===nvNorm(o.n)); const v=it?vel(it.n)*30:null; return nvCard(o).replace('<div class="nvb">',`<div class="sw">${it?`📈 È nel gestionale: vende <b>${v<1?'meno di 1':Math.round(v)} al mese</b>`:'⏳ Non è ancora nelle macchine: caricalo e mettilo nello scomparto indicato'}</div><div class="nvb">`); }).join(''):'<div class="empty"><span class="em">🧪</span>Tocca «Lo provo» su un prodotto</div>'); }
+  box.innerHTML=h; }
+async function nvSet(n,v){ const k=nvNorm(n); if(v) S.nvSc[k]={n,stato:v,ts:new Date().toISOString()}; else delete S.nvSc[k]; renderNuovi(); try{ await S.db.doc('nuovi/scelte').set({items:S.nvSc,updatedAt:new Date().toISOString()}); }catch(e){ toast('Non salvato'); } }
 // ---------- ordini delivery live ----------
 const APPN={GLOVO:'Glovo',DELIVEROO:'Deliveroo',JUSTEAT:'Just Eat',ALFONSINO:'Alfonsino'};
 const APPS={GLOVO:'GL',DELIVEROO:'DR',JUSTEAT:'JE',ALFONSINO:'AL'};
@@ -1357,6 +1426,9 @@ setInterval(()=>{ if(S.ord) renderOrd(); },60000);
   sub('settings/riordino',v=>{ if(v&&v.soglia!=null){ S.soglia=v.soglia; S.target=v.target||8; $('#soglia').value=S.soglia; $('#target').value=S.target; render(); } });
   sub('stock/macchine',v=>{ S.mac=v; render(); });
   sub('ordini/live',v=>{ S.ord=v; renderOrd(); });
+  sub('nuovi/idee',v=>{ S.nvIdee=v; renderNuovi(); });
+  sub('nuovi/vado',v=>{ S.nvVado=v; renderNuovi(); });
+  sub('nuovi/scelte',v=>{ S.nvSc=(v&&v.items)||{}; renderNuovi(); });
   sub('deposito/current',v=>{ if(Date.now()-(W['deposito/current']||0)<4000) return; S.dep=(v&&v.items)||{}; render(); });
   sub('costi/rettifiche',v=>{ S.rett=(v&&v.items)||{}; render(); });
   sub('settings/delivery',v=>{ if(v&&v.perc!=null) S.del=v; renderM(); });
