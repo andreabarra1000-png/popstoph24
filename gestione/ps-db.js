@@ -497,7 +497,7 @@
         ${step(1,'🔑','Inserisci il codice di ritiro che vedi nella tua app.','Enter the pickup code from your app.')}
         ${step(2,'👀','Guarda TUTTE e 4 le macchine: ogni macchina con la luce VERDE che lampeggia ha prodotti del tuo ordine.','Look at ALL 4 machines: every one blinking GREEN has items of your order.',1)}
         ${step(3,'🧍','Se un cliente sta usando la macchina, aspetta che finisca.','If a customer is using the machine, wait until they finish.')}
-        ${step(4,'⏳','Aspetta che la macchina si sblocchi e faccia cadere i prodotti, poi prendili dallo sportello in basso.','Wait for the machine to unlock and drop the items, then take them from the bottom door.')}
+        ${step(4,'⏳','La macchina dà UN prodotto alla volta: prendi ogni prodotto dallo sportello in basso, solo così esce il successivo. Ripeti finché la luce verde si spegne.','The machine drops ONE item at a time: take each item from the bottom door, only then the next one comes out. Repeat until the green light goes off.',1)}
         ${step(5,'✅','Prima di andare via: nessuna luce verde accesa e tutti i prodotti dell’ordine nella borsa.','Before leaving: no green light on and every item of the order in your bag.',1)}
       </div>
       <div class="warn"><span class="e">⚠️</span><span>Se salti una macchina il cliente riceve l'ordine incompleto e l'ordine viene segnalato.<span class="en" style="color:#06333a">If you skip a machine the customer gets an incomplete order.</span></span></div>
@@ -505,7 +505,7 @@
         <div class="qr"><div>${QR_WA}</div><b>Problemi? 💬</b><small>Scrivici su WhatsApp<br>342 946 4365</small></div>
         <div class="qr"><div>${QR_SITO}</div><b>popstoph24.it</b><small>prodotti e novità</small></div></div></div>`;
     const lab=n=>`<div class="lab"><div class="num"><small>MACCHINA · MACHINE</small>${n}</div><div class="gl">🟢 Lampeggia verde?<br>Qui c'è una parte del tuo ordine<small>Blinking green? Part of your order is here</small></div>
-      <div class="ot">👉 Controlla anche le altre 3 macchine<small>Check the other 3 machines too</small></div><img src="${LOGO}" alt=""></div>`;
+      <div class="ot">✋ Esce un prodotto alla volta: prendilo dallo sportello e aspetta il prossimo<small>One item at a time: take it and wait for the next</small></div><div class="ot">👉 Controlla anche le altre 3 macchine<small>Check the other 3 machines too</small></div><img src="${LOGO}" alt=""></div>`;
     const etich=`<div class="pg" style="display:block">${[1,2,3,4].map(lab).join('')}</div>`;
     stampa('Cartelli rider – Pop Stop h24',css+poster+etich);
   };
