@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta name="robots" content="noindex,nofollow">
-<script src="ps-db.js?v=off7"></script>
+<script src="ps-db.js?v=rider1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16323a">
@@ -426,8 +426,10 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 10px calc(10px +
   <!-- ORDINI DELIVERY -->
   <section class="view" id="v-ordini">
     <div class="ttl">🛵 Ordini delivery <small id="o-agg"></small></div>
-    <div class="sub">Dal vivo da Vado, ultimi 14 giorni. Si aggiorna da solo ogni 10 minuti.</div>
+    <div class="sub">Dal vivo da Vado. Si aggiorna da solo ogni 10 minuti. Tocca qualsiasi riquadro.</div>
+    <div class="chips" id="o-per"></div>
     <div class="tiles" id="o-tiles"></div>
+    <button class="bigbtn sec" data-osd="rider" style="margin-bottom:12px">🖨️ Cartelli per i rider</button>
     <div class="chips" id="o-flt"></div>
     <div id="o-list"></div>
     <div class="note">Vado vede l'ordine fino al ritiro alla macchina (codice del rider → erogazione). La consegna al cliente la vedono solo Glovo, Deliveroo, Just Eat e Alfonsino.</div>
@@ -1140,6 +1142,10 @@ document.addEventListener('click',e=>{
   const cmo=t.closest('[data-cm]'); if(cmo){ S.catMode=cmo.dataset.cm; renderS2(); return; }
   const idl=t.closest('[data-idee]'); if(idl){ S.ideeTab=idl.dataset.idee; renderIdee(); go('idee'); return; }
   const pr=t.closest('[data-prod]'); if(pr){ sheetProd(pr.dataset.prod); return; }
+  const osd=t.closest('[data-osd]'); if(osd){ oSheet(osd.dataset.osd,osd.dataset.oa); return; }
+  const ofl=t.closest('[data-oflt]'); if(ofl){ S.oF=ofl.dataset.oflt; renderOrd(); $('#o-flt').scrollIntoView({behavior:'smooth'}); return; }
+  const ope=t.closest('[data-oper]'); if(ope){ S.oP=+ope.dataset.oper; renderOrd(); return; }
+  const ogo=t.closest('[data-ogo]'); if(ogo){ const id=ogo.dataset.ogo; closeSheet(); go('ordini'); S.oF='tutti'; S.oOpen[id]=true; renderOrd(); setTimeout(()=>{ const e=document.getElementById('ord-'+id); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); },150); return; }
   const of=t.closest('[data-ordf]'); if(of){ S.oF=of.dataset.ordf; renderOrd(); return; }
   const oc=t.closest('[data-ord]'); if(oc){ const k=oc.dataset.ord; S.oOpen[k]=!S.oOpen[k]; renderOrd(); return; }
   const g=t.closest('[data-go]'); if(g){ if(g.dataset.flt){ S.flt=g.dataset.flt; S.loc='all'; S.cat='all'; } if(g.dataset.loc){ S.loc=g.dataset.loc; S.flt='all'; } renderG(); go(g.dataset.go); return; }
@@ -1229,39 +1235,112 @@ const hm=iso=>new Date(iso).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2
 const gg=iso=>{ const d=new Date(iso), o=new Date(); const k=x=>x.toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'}); const y=new Date(Date.now()-864e5); return k(d)===k(o)?'Oggi':k(d)===k(y)?'Ieri':d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Rome'}); };
 const minTxt=m=>m==null?'–':m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');
 const fa=iso=>{ const m=Math.round((Date.now()-Date.parse(iso))/6e4); return m<1?'adesso':m<60?m+' min fa':m<1440?Math.floor(m/60)+' h fa':gg(iso); };
-S.oF=S.oF||'tutti'; S.oOpen=S.oOpen||{};
+S.oF=S.oF||'tutti'; S.oOpen=S.oOpen||{}; S.oP=S.oP||30;
+const MACN={TCN41:'Macchina 1',TCN42:'Macchina 2',TCN43:'Macchina 3',TCN44:'Macchina 4'};
+const macL=m=>(MACN[m]||m)+' ('+m+')';
+// che problemi ha avuto un ordine
+function oProb(o){ const sk=[], er=[]; const ok=o.macchine.some(m=>m.erogati>0);
+  o.macchine.forEach(m=>{ if(m.erogati>=m.pezzi) return; if(/error/.test(m.stato)) er.push(m.mac); else if(/cancel/.test(m.stato)&&ok) sk.push(m.mac); });
+  const stock=(o.causa||(o.tl||[]).some(x=>x.k==='manca'))?(o.tolti||0)||1:0;
+  const nessuno=o.stato==='annullato'||(!ok&&!o.aperto&&o.pz>0&&o.stato!=='ritirato');
+  const lento=o.tempi&&o.tempi.ritiro!=null&&o.tempi.ritiro>60;
+  return {sk,er,stock,nessuno,lento,any:!!(sk.length||er.length||stock||nessuno)}; }
+const inP=o=>Date.now()-Date.parse(o.ts)<=S.oP*864e5;
+const oggiK=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+const dK=iso=>new Date(iso).toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+const hR=iso=>+new Date(iso).toLocaleString('it-IT',{hour:'2-digit',hour12:false,timeZone:'Europe/Rome'});
+const med=a=>{ const b=a.filter(x=>x!=null).sort((x,y)=>x-y); return b.length?b[b.length>>1]:null; };
+const oRow=o=>{ const p=oProb(o); const tag=p.sk.length?'🚶 saltata '+p.sk.map(m=>MACN[m]||m).join(', '):p.er.length?'⚙️ errore '+p.er.map(m=>MACN[m]||m).join(', '):p.stock?'📭 mancava merce':p.nessuno?'❌ nulla ritirato':p.lento?'🐢 '+minTxt(o.tempi.ritiro):'✅';
+  return `<div class="row" data-ogo="${o.id}" style="cursor:pointer"><span class="app a-${esc(o.app)}" style="width:38px;height:38px;font-size:12px">${APPS[o.app]||esc(o.app.slice(0,2))}</span><div class="nm"><div class="t">${gg(o.ts)} ${hm(o.ts)}</div><small>${o.pz} pz · ${o.macchine.length} macchin${o.macchine.length>1?'e':'a'}${isAdm()?' · '+eur(o.tot):''}</small></div><span class="pill ${p.any?'zero':p.lento?'low':'ok'}">${tag}</span></div>`; };
+const oList=l=>card(l.map(oRow).join(''));
+function oSheet(k,arg){ const L=S.ord; if(!L) return; const P=L.ordini.filter(inP), adm=isAdm(), per='ultimi '+S.oP+' giorni'; let h='';
+  const bucket=(l,f)=>l.filter(f);
+  if(k==='tempi'){ const r=P.filter(o=>o.tempi&&o.tempi.ritiro!=null), t=r.map(o=>o.tempi.ritiro);
+    const B=[['⚡ meno di 15 min',x=>x<15,'var(--green)'],['🙂 15–30 min',x=>x>=15&&x<30,'#18a058'],['😐 30–60 min',x=>x>=30&&x<60,'#e0b400'],['🐢 1–2 ore',x=>x>=60&&x<120,'var(--orange)'],['🚨 oltre 2 ore',x=>x>=120,'var(--red)']];
+    h=hero('⏱️','Quanto ci mette il rider',per+' · '+r.length+' ordini ritirati')+kp([[minTxt(med(t)),'di solito'],[minTxt(med(r.map(o=>o.tempi.avviso))),'per avvisare il rider'],[r.filter(o=>o.tempi.ritiro>60).length,'oltre 1 ora']])
+     +sec('📊 Dall\'ordine al ritiro <small style="font-family:Nunito;font-size:12px;color:var(--mute)">tocca una barra</small>')+hbars(B.map(([l,f,c],i)=>[l,r.filter(o=>f(o.tempi.ritiro)).length,c,`data-osd="tb" data-oa="${i}"`]),v=>v+' ord.')
+     +sec('📱 Tempo tipico per app')+hbars(Object.entries(r.reduce((a,o)=>{(a[o.app]=a[o.app]||[]).push(o.tempi.ritiro);return a},{})).map(([a,l])=>[(APPN[a]||a)+' · '+l.length,med(l),null,`data-osd="app" data-oa="${a}"`]),minTxt)
+     +sec('🎰 Quanto dura il ritiro alle macchine')+kp([[minTxt(med(r.filter(o=>o.macchine.length>1).map(o=>o.tempi.durata))),'con più macchine'],[r.filter(o=>o.tempi.durata>10).length,'ritiri lunghi (oltre 10 min)']])
+     +`<div class="note">Il tempo parte quando arriva l'ordine e finisce quando esce l'ultimo prodotto. Di solito l'attesa è del rider (assegnazione e strada), non delle macchine.</div>`; }
+  else if(k==='tb'){ const B=[x=>x<15,x=>x>=15&&x<30,x=>x>=30&&x<60,x=>x>=60&&x<120,x=>x>=120], l=P.filter(o=>o.tempi&&o.tempi.ritiro!=null&&B[+arg](o.tempi.ritiro));
+    h=hero('⏱️',['Meno di 15 min','15–30 min','30–60 min','1–2 ore','Oltre 2 ore'][+arg],l.length+' ordini · '+per)+oList(l); }
+  else if(k==='prob'){ const X=P.map(o=>[o,oProb(o)]), sk=X.filter(x=>x[1].sk.length), er=X.filter(x=>x[1].er.length), st=X.filter(x=>x[1].stock), ns=X.filter(x=>x[1].nessuno), le=X.filter(x=>x[1].lento);
+    const multi=P.filter(o=>o.macchine.length>1);
+    h=hero('⚠️','Cosa va storto',per+' · '+P.length+' ordini')+kp([[sk.length,'macchina saltata dal rider'],[er.length,'errore della macchina'],[st.length,'merce mancante']])
+     +sec('🔎 Tocca per vedere gli ordini')+card([
+       ['🚶','Il rider ha saltato una macchina',sk.length,'ha ritirato da alcune macchine ma non da tutte: Vado poi annulla quella parte','sk'],
+       ['⚙️','Errore della macchina',er.length,'la macchina si è bloccata durante l\'erogazione','er'],
+       ['📭','Mancava merce',st.length,'al momento dell\'ordine il prodotto era finito','st'],
+       ['❌','Non ritirato per niente',ns.length,'ordine annullato senza ritiro','ns'],
+       ['🐢','Ritiro dopo più di un\'ora',le.length,'non è un errore, ma il cliente aspetta','le']].map(([e,t,n,d,c])=>`<div class="row" data-osd="pl" data-oa="${c}" style="cursor:pointer"><div class="av">${e}</div><div class="nm"><div class="t">${t}</div><small>${d}</small></div><span class="pill ${n?'zero':'ok'}">${n}</span></div>`).join(''))
+     +sec('🎰 Rider e macchine')+kp([[Math.round(multi.length/Math.max(1,P.length)*100)+'%','ordini su più macchine'],[multi.length?Math.round(sk.length/multi.length*100)+'%':'–','di questi con una macchina saltata'],[P.filter(o=>o.macchine.length===1&&oProb(o).any).length,'problemi con 1 sola macchina']])
+     +`<div class="note">Gli ordini che usano una sola macchina non hanno quasi mai problemi. Quando i prodotti sono su 2, 3 o 4 macchine, a volte il rider prende solo da una e va via: per questo servono i cartelli.</div>`
+     +`<button class="bigbtn" data-osd="rider">🖨️ Cartelli per i rider</button>`; }
+  else if(k==='pl'){ const F={sk:p=>p.sk.length,er:p=>p.er.length,st:p=>p.stock,ns:p=>p.nessuno,le:p=>p.lento}, T={sk:'Macchina saltata dal rider',er:'Errore della macchina',st:'Mancava merce',ns:'Non ritirato',le:'Ritiro dopo più di un\'ora'};
+    const l=P.filter(o=>F[arg](oProb(o))); h=hero('⚠️',T[arg],l.length+' ordini · '+per)+oList(l); }
+  else if(k==='mac'){ const l=P.filter(o=>o.macchine.some(m=>m.mac===arg)); const mo=l.flatMap(o=>o.macchine.filter(m=>m.mac===arg).map(m=>[o,m]));
+    const sk=mo.filter(([o,m])=>oProb(o).sk.includes(arg)), er=mo.filter(([o,m])=>oProb(o).er.includes(arg));
+    h=hero('🎰',macL(arg),per)+kp([[l.length,'ordini passati di qui'],[mo.reduce((a,[o,m])=>a+m.erogati,0)+' pz','erogati'],[sk.length+er.length,'problemi']])
+     +(sk.length?sec('🚶 Saltata dal rider')+oList(sk.map(x=>x[0])):'')+(er.length?sec('⚙️ Errori di erogazione')+oList(er.map(x=>x[0])):'')+sec('🧾 Tutti gli ordini')+oList(l); }
+  else if(k==='app'){ const l=P.filter(o=>o.app===arg); h=hero('📱',APPN[arg]||arg,l.length+' ordini · '+per)+kp([[adm?eur0(l.reduce((a,o)=>a+o.tot,0)):l.reduce((a,o)=>a+o.pz,0)+' pz',adm?'valore':'pezzi'],[minTxt(med(l.map(o=>o.tempi&&o.tempi.ritiro))),'ritiro tipico'],[l.filter(o=>oProb(o).any).length,'con problemi']])+oList(l); }
+  else if(k==='ora'){ const l=P.filter(o=>{const x=hR(o.ts); return x>=+arg&&x<+arg+3;}); h=hero('🕒','Dalle '+arg+' alle '+(+arg+3),l.length+' ordini · '+per)+oList(l); }
+  else if(k==='gs'){ const l=P.filter(o=>((new Date(dK(o.ts)).getDay()+6)%7)===+arg); h=hero('📅',['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'][+arg],l.length+' ordini · '+per)+oList(l); }
+  else if(k==='prod'){ const l=P.filter(o=>o.righe.some(r=>r.n===arg)); h=hero(emo(arg),esc(arg),l.length+' ordini · '+per)+oList(l); }
+  else if(k==='analisi'){ const apps={}; P.forEach(o=>{const a=apps[o.app]=apps[o.app]||{n:0,e:0}; a.n++; a.e+=o.tot;});
+    const ore=[0,3,6,9,12,15,18,21].map(x=>[x,P.filter(o=>{const y=hR(o.ts); return y>=x&&y<x+3;}).length]);
+    const gs=[0,1,2,3,4,5,6].map(d=>P.filter(o=>((new Date(dK(o.ts)).getDay()+6)%7)===d).length);
+    const pr={}; P.forEach(o=>o.righe.forEach(r=>{ const x=pr[r.n]=pr[r.n]||{q:0,o:0,e:0}; x.q+=r.q; x.o++; x.e+=r.q*r.p; }));
+    const macs={}; P.forEach(o=>o.macchine.forEach(m=>{ const x=macs[m.mac]=macs[m.mac]||{n:0,pz:0,pr:0}; x.n++; x.pz+=m.erogati; }));
+    P.forEach(o=>{ const p=oProb(o); [...p.sk,...p.er].forEach(m=>{ if(macs[m]) macs[m].pr++; }); });
+    const nm=P.map(o=>o.macchine.length);
+    h=hero('📊','Analisi ordini',per+' · '+P.length+' ordini')+kp([[adm?eur(P.reduce((a,o)=>a+o.tot,0)/Math.max(1,P.length)):(P.reduce((a,o)=>a+o.pz,0)/Math.max(1,P.length)).toFixed(1)+' pz',adm?'scontrino medio':'pezzi a ordine'],[(P.reduce((a,o)=>a+o.pz,0)/Math.max(1,P.length)).toFixed(1),'pezzi a ordine'],[(nm.reduce((a,x)=>a+x,0)/Math.max(1,nm.length)).toFixed(1),'macchine a ordine']])
+     +sec('📱 Per app <small style="font-family:Nunito;font-size:12px;color:var(--mute)">tocca</small>')+hbars(Object.entries(apps).sort((a,b)=>b[1].n-a[1].n).map(([a,x])=>[(APPN[a]||a)+(adm?' · '+eur0(x.e):''),x.n,'var(--pink)',`data-osd="app" data-oa="${a}"`]),v=>v+' ord.')
+     +sec('🕒 A che ora arrivano')+hbars(ore.map(([x,n])=>[String(x).padStart(2,'0')+'–'+String(x+3).padStart(2,'0'),n,x>=21||x<6?'var(--teal-d)':'var(--teal)',`data-osd="ora" data-oa="${x}"`]),v=>v+' ord.')
+     +sec('📅 Giorno della settimana')+hbars(['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map((d,i)=>[d,gs[i],null,`data-osd="gs" data-oa="${i}"`]),v=>v+' ord.')
+     +sec('🎰 Macchine usate dagli ordini')+hbars(Object.keys(macs).sort().map(m=>[macL(m)+(macs[m].pr?' · ⚠️ '+macs[m].pr:''),macs[m].n,macs[m].pr?'var(--orange)':null,`data-osd="mac" data-oa="${m}"`]),v=>v+' ord.')
+     +sec('🔥 Più ordinati a domicilio')+card(Object.entries(pr).sort((a,b)=>b[1].q-a[1].q).slice(0,15).map(([n,x])=>`<div class="row" data-osd="prod" data-oa="${esc(n)}" style="cursor:pointer"><div class="av">${emo(n)}</div><div class="nm"><div class="t">${esc(n)}</div><small>in ${x.o} ordini${adm?' · '+eur(x.e):''}</small></div><span class="pill ok">${x.q} pz</span></div>`).join(''))
+     +sec('📭 Mancava merce')+card(Object.entries(P.filter(o=>oProb(o).stock).reduce((a,o)=>{ o.righe.filter(r=>r.q0>r.q).forEach(r=>a[r.n]=(a[r.n]||0)+r.q0-r.q); return a; },{})).sort((a,b)=>b[1]-a[1]).map(([n,q])=>pRow(n,'non c\'era quando è arrivato l\'ordine',q+' pz','zero')).join(''))
+     +`<div class="note">Tieni sempre pieni i prodotti che mancavano: ogni pezzo mancante è una vendita persa e una recensione a rischio.</div>`; }
+  else if(k==='valore'){ return oSheet('analisi'); }
+  else if(k==='rider'){ if(window.psCartelliRider) window.psCartelliRider(); else toast('Aggiorna la pagina e riprova'); return; }
+  else return;
+  openSheet(h); }
 function renderOrd(){
   const L=S.ord; const box=$('#ord-box');
   if(!L||!Array.isArray(L.ordini)){ if(box) box.innerHTML=''; return; }
-  const O=L.ordini, R=L.riepilogo||{}, adm=isAdm();
-  // card in Casa
-  const ap=O.filter(o=>o.aperto), rit=O.filter(o=>o.ritardo), ult=O[0];
-  if(box) box.innerHTML=`<button class="ordbar ${rit.length?'w':''}" data-go="ordini"><span class="em">🛵</span><span style="flex:1"><b>${rit.length?rit.length+' ordin'+(rit.length>1?'i':'e')+' in ritardo!':ap.length?ap.length+' ordin'+(ap.length>1?'i':'e')+' in corso':'Ordini delivery'}</b><small>${ult?'Ultimo: '+(APPN[ult.app]||ult.app)+' '+fa(ult.ts)+' · '+OST[ult.stato]:'Nessun ordine negli ultimi 14 giorni'}</small></span><span style="font-size:26px;font-weight:900">›</span></button>`;
+  const O=L.ordini, adm=isAdm(), P=O.filter(inP);
+  const ap=O.filter(o=>o.aperto), rit=O.filter(o=>o.ritardo), ult=O[0], oggi=O.filter(o=>dK(o.ts)===oggiK());
+  if(box) box.innerHTML=`<button class="ordbar ${rit.length?'w':''}" data-go="ordini"><span class="em">🛵</span><span style="flex:1"><b>${rit.length?rit.length+' ordin'+(rit.length>1?'i':'e')+' in ritardo!':ap.length?ap.length+' ordin'+(ap.length>1?'i':'e')+' in corso':'Ordini delivery'}</b><small>${ult?'Ultimo: '+(APPN[ult.app]||ult.app)+' '+fa(ult.ts)+' · '+OST[ult.stato]:'Nessun ordine di recente'}</small></span><span style="font-size:26px;font-weight:900">›</span></button>`;
   $('#o-agg').textContent=L.aggiornato?'aggiornato '+fa(L.aggiornato):'';
-  const tot=O.reduce((a,o)=>a+(o.tot||0),0), man=O.reduce((a,o)=>a+(o.tolti||0),0);
-  $('#o-tiles').innerHTML=`<div class="tile t-teal"><span class="em">📥</span><b>${R.oggi||0}</b><span>ordini oggi · ${O.length} in 14 gg</span></div>
-   <div class="tile ${ap.length?'t-yel':'t-green'}"><span class="em">${ap.length?'⏳':'✅'}</span><b>${ap.length}</b><span>in corso${rit.length?' · '+rit.length+' in ritardo':''}</span></div>
-   <div class="tile t-blue"><span class="em">⏱️</span><b>${minTxt(R.ritiroMediano)}</b><span>dall'ordine al ritiro (di solito)</span></div>
-   <div class="tile ${R.problemi?'t-red':'t-green'}"><span class="em">${R.problemi?'⚠️':'👌'}</span><b>${R.problemi||0}</b><span>con problemi${man?' · '+man+' pz mancavano':''}</span></div>`
-   +(adm?`<div class="tile t-pink" style="grid-column:1/-1;min-height:0"><span style="font-weight:800">🛵 Valore ordini 14 gg: <b style="font-size:20px">${eur(tot)}</b> (prezzi delle app)</span></div>`:'');
-  const F={tutti:['Tutti',O],aperti:['In corso',ap],prob:['Problemi',O.filter(o=>o.problema||o.tolti>0||o.causa)]};
+  const pr=P.filter(o=>oProb(o).any), man=P.reduce((a,o)=>a+oProb(o).stock,0), tm=med(P.map(o=>o.tempi&&o.tempi.ritiro));
+  const go='<span class="go">›</span>';
+  $('#o-per').innerHTML=[7,14,30,60].map(p=>`<button class="chip ${S.oP===p?'on':''}" data-oper="${p}">${p} giorni</button>`).join('');
+  $('#o-tiles').innerHTML=`<button class="tile t-teal" data-oflt="oggi">${go}<span class="em">📥</span><b>${oggi.length}</b><span>ordini oggi · ${P.length} in ${S.oP} gg</span></button>
+   <button class="tile ${ap.length?'t-yel':'t-green'}" data-oflt="aperti">${go}<span class="em">${ap.length?'⏳':'✅'}</span><b>${ap.length}</b><span>in corso${rit.length?' · '+rit.length+' in ritardo':''}</span></button>
+   <button class="tile t-blue" data-osd="tempi">${go}<span class="em">⏱️</span><b>${minTxt(tm)}</b><span>dall'ordine al ritiro (di solito)</span></button>
+   <button class="tile ${pr.length?'t-red':'t-green'}" data-osd="prob">${go}<span class="em">${pr.length?'⚠️':'👌'}</span><b>${pr.length}</b><span>con problemi${man?' · '+man+' pz mancavano':''}</span></button>
+   <button class="tile t-pink" data-osd="analisi" style="grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:10px">${go}<span class="em">📊</span><span style="flex:1;font-weight:800">${adm?`Valore ordini: <b style="font-size:20px">${eur(P.reduce((a,o)=>a+(o.tot||0),0))}</b><br>`:''}<small style="font-weight:700">Analisi: app, orari, macchine, prodotti</small></span></button>`;
+  const F={tutti:['Tutti',O],oggi:['Oggi',oggi],aperti:['In corso',ap],prob:['Problemi',O.filter(o=>oProb(o).any)]};
   for(const a of [...new Set(O.map(o=>o.app))]) F['a-'+a]=[APPN[a]||a,O.filter(o=>o.app===a)];
   if(!F[S.oF]) S.oF='tutti';
   $('#o-flt').innerHTML=Object.entries(F).map(([k,[t,l]])=>`<button class="chip ${S.oF===k?'on':''}" data-ordf="${k}">${t} · ${l.length}</button>`).join('');
   const lst=F[S.oF][1];
   $('#o-list').innerHTML=lst.length?lst.map(o=>{
-    const st=o.ritardo?'ritardo':o.stato, op=!!S.oOpen[o.id];
-    const sub=[gg(o.ts)+' '+hm(o.ts), o.pz+' pz'+(o.er<o.pz&&o.stato!=='annullato'?' ('+o.er+' ritirati)':''), o.tempi&&o.tempi.ritiro!=null&&o.stato==='ritirato'?'ritirato in '+minTxt(o.tempi.ritiro):'', adm?eur(o.tot):''].filter(Boolean).join(' · ');
+    const pb=oProb(o), st=o.ritardo?'ritardo':(pb.sk.length||pb.er.length)?'incompleto':o.stato, op=!!S.oOpen[o.id];
+    const lab=o.ritardo?'⏰ In ritardo':pb.sk.length?'🚶 Macchina saltata':pb.er.length?'⚙️ Errore macchina':OST[o.stato]||esc(o.stato);
+    const sub=[gg(o.ts)+' '+hm(o.ts), o.pz+' pz su '+o.macchine.length+' macchin'+(o.macchine.length>1?'e':'a'), o.tempi&&o.tempi.ritiro!=null&&o.stato==='ritirato'?'ritirato in '+minTxt(o.tempi.ritiro):'', adm?eur(o.tot):''].filter(Boolean).join(' · ');
     let d='';
     if(op){
       d+=`<div class="okpill">${o.codice?`<span>🔑 Codice ritiro ${esc(o.codice)}</span>`:''}<span>#${esc(o.rif)}</span><span>${o.pagato?'💳 Pagato':'⚠️ Non pagato'}</span>${o.revisione?'<span>👀 Da rivedere (Vado)</span>':''}</div>`;
-      if(o.tolti||o.causa) d+=`<div class="al w" style="margin-top:10px"><div class="av">📭</div><div class="nm"><div class="t">${o.tolti?o.tolti+' pezz'+(o.tolti>1?'i':'o')+' tolt'+(o.tolti>1?'i':'o')+' perché finiti':'Problema'}</div><small>${o.causa==='NOT_ENOUGH_STOCK'?'Merce non sufficiente nelle macchine quando è arrivato l\'ordine':esc(o.causa||'')}</small></div></div>`;
-      d+='<h4>🧾 Prodotti</h4>'+o.righe.map(r=>{ const c=r.q===0?'n':r.er>=r.q?'y':r.er>0?'p':o.stato==='annullato'||o.stato==='incompleto'?'n':'p'; return `<div class="ordr"><span class="ok ${c}">${c==='y'?'✓':c==='n'?'✕':'…'}</span><span>${emo(r.n)} ${esc(r.n)}</span><span class="q">${r.q0>r.q?`<s>${r.q0}</s> `:''}${r.er}/${r.q}${adm&&r.p?' · '+eur(r.p):''}</span></div>`; }).join('');
-      if(o.macchine&&o.macchine.length) d+='<h4>🎰 Macchine</h4>'+o.macchine.map(m=>`<div class="ordr"><span class="mt m${String(m.mac).slice(-2)}" style="color:#fff;border-radius:8px;padding:3px 7px;font-size:12px">${esc(m.mac)}</span><span>${m.stato==='dispensed'?'Erogato':m.stato==='canceled'?'Annullato':m.stato==='error'?'Errore':esc(m.stato)}${m.errore?' – '+esc(m.errore):''}</span><span class="q">${m.erogati}/${m.pezzi} pz</span></div>`).join('');
-      d+='<h4>🕒 Cosa è successo</h4><div class="tl">'+(o.tl||[]).map(x=>x.k==='er'?`<div class="g"><b>${hm(x.t)}</b>Ritirati ${x.n} prodott${x.n>1?'i':'o'} dalla macchina${x.n>1&&x.t2!==x.t?' (fino alle '+hm(x.t2)+')':''}</div>`:`<div class="${/annull|manca/.test(x.k)?'b':''}"><b>${hm(x.t)}</b>${esc(x.txt)}${x.vado?' 👤':''}</div>`).join('')+'</div>';
+      if(pb.sk.length) d+=`<div class="al" style="margin-top:10px"><div class="av">🚶</div><div class="nm"><div class="t">Il rider non ha ritirato da ${pb.sk.map(m=>macL(m)).join(', ')}</div><small>Ha preso i prodotti dalle altre macchine e se n'è andato. Vado ha poi annullato quella parte${o.tolti?' ('+o.tolti+' pz tolti dall\'ordine)':''}.</small></div></div>`;
+      if(pb.er.length) d+=`<div class="al" style="margin-top:10px"><div class="av">⚙️</div><div class="nm"><div class="t">Errore di erogazione: ${pb.er.map(m=>macL(m)).join(', ')}</div><small>La macchina si è fermata prima di dare tutti i prodotti. Controlla la spirale e il prodotto.</small></div></div>`;
+      if(pb.stock) d+=`<div class="al w" style="margin-top:10px"><div class="av">📭</div><div class="nm"><div class="t">${o.tolti?o.tolti+' pezz'+(o.tolti>1?'i':'o')+' non disponibil'+(o.tolti>1?'i':'e'):'Merce mancante'}</div><small>Quando è arrivato l'ordine il prodotto era finito nelle macchine.</small></div></div>`;
+      d+='<h4>🧾 Prodotti</h4>'+o.righe.map(r=>{ const c=r.q===0?'n':r.er>=r.q?'y':r.er>0?'p':o.stato==='annullato'||o.stato==='incompleto'?'n':'p'; return `<div class="ordr" data-osd="prod" data-oa="${esc(r.n)}"><span class="ok ${c}">${c==='y'?'✓':c==='n'?'✕':'…'}</span><span>${emo(r.n)} ${esc(r.n)}</span><span class="q">${r.q0>r.q?`<s>${r.q0}</s> `:''}${r.er}/${r.q}${adm&&r.p?' · '+eur(r.p):''}</span></div>`; }).join('');
+      if(o.macchine&&o.macchine.length) d+='<h4>🎰 Macchine</h4>'+o.macchine.map(m=>`<div class="ordr" data-osd="mac" data-oa="${esc(m.mac)}"><span class="m${String(m.mac).slice(-2)}" style="color:#fff;border-radius:8px;padding:3px 7px;font-size:12px">${esc(MACN[m.mac]||m.mac)}</span><span>${m.stato==='dispensed'?'✅ Erogato':m.stato==='canceled'?(pb.sk.includes(m.mac)?'🚶 Saltata dal rider':'❌ Annullato'):m.stato==='error'?'⚙️ Errore':esc(m.stato)}${m.errore?' – '+esc(m.errore):''}</span><span class="q">${m.erogati}/${m.pezzi} pz ›</span></div>`).join('');
+      d+='<h4>🕒 Cosa è successo</h4><div class="tl">'+(o.tl||[]).map(x=>x.k==='er'?`<div class="g"><b>${hm(x.t)}</b>Ritirati ${x.n} prodott${x.n>1?'i':'o'} dalle macchine${x.n>1&&x.t2!==x.t?' (fino alle '+hm(x.t2)+')':''}</div>`:`<div class="${/annull|manca/.test(x.k)?'b':''}"><b>${hm(x.t)}</b>${esc(x.txt)}${x.vado?' 👤':''}</div>`).join('')+'</div>';
       const t=o.tempi||{}; d+=`<div class="okpill" style="margin-top:10px"><span>📨 Rider avvisato dopo ${minTxt(t.avviso)}</span><span>📤 Primo ritiro dopo ${minTxt(t.primo)}</span>${t.durata?`<span>⏱️ Ritiro durato ${minTxt(t.durata)}</span>`:''}</div>`;
     }
-    return `<div class="ordc"><button class="ordh" data-ord="${o.id}"><span class="app a-${esc(o.app)}">${APPS[o.app]||esc(o.app.slice(0,2))}</span><span class="nm"><span class="t">${esc(APPN[o.app]||o.app)}</span><small>${sub}</small></span><span class="st st-${st}">${o.ritardo?'⏰ In ritardo':OST[o.stato]||esc(o.stato)}</span></button>${op?'<div class="ordd">'+d+'</div>':''}</div>`;
+    return `<div class="ordc" id="ord-${o.id}"><button class="ordh" data-ord="${o.id}"><span class="app a-${esc(o.app)}">${APPS[o.app]||esc(o.app.slice(0,2))}</span><span class="nm"><span class="t">${esc(APPN[o.app]||o.app)}</span><small>${sub}</small></span><span class="st st-${st}">${lab}</span></button>${op?'<div class="ordd">'+d+'</div>':''}</div>`;
   }).join(''):'<div class="empty"><span class="em">🛵</span>Nessun ordine qui</div>';
 }
 setInterval(()=>{ if(S.ord) renderOrd(); },60000);
