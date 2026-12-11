@@ -1252,6 +1252,7 @@ $('#c-save').onclick=async()=>{
 S.nvT=S.nvT||'idee'; S.nvSc=S.nvSc||{};
 // formato del prodotto: decide in quale spirale può andare
 function fmtP(n){ const x=String(n).toLowerCase();
+  if(/urin|steril|carte da gioco|modiano|accendin|\bpile\b|batteri|caricator|cavo |preserv|durex|control|test di|tampon|mascherin|guanti|ombrell/.test(x)) return 'servizio';
   if(/pok[eé]mon|one piece|magic|booster|yu-?gi|carte collez|panini|figurin/.test(x)) return 'carte';
   if(/acqua|water/.test(x)&&!/tonic/.test(x)) return 'acqua';
   if(/(50|33|25|35,5|35\.5)\s?cl|\b(330|250|355|500|473|440|400|200|220)\s?ml|lattina|\bcan\b|bottigli|\b0[,.]5\s?l/.test(x)||/red ?bull|monster|coca|pepsi|fanta|sprite|tennent|heineken|corona|peroni|estath|lemon ?soda|schweppes|dr ?pepper|capri.?sun|fritz|breezer|powerade|gatorade|prime\b|starbucks|santal|yoga|succo/.test(x)) return /500\s?ml|50\s?cl|0[,.]5\s?l|473|440/.test(x)?'bottiglia':'lattina';
@@ -1261,8 +1262,8 @@ function fmtP(n){ const x=String(n).toLowerCase();
   if(/tramezzin|panino|salam|biraghin|beretta|cracker|sandwich/.test(x)) return 'fresco';
   if(/gillette|venus|veet|preserv|control|durex|assorbent|lines|fazzolett|dentifric|spazzolin|sapone|shampoo|cerott|labello|test /.test(x)) return 'igiene';
   return 'dolce'; }
-const FMTL={carte:'🃏 carte da collezione',acqua:'💧 acqua',lattina:'🥫 lattina',bottiglia:'🍾 bottiglia',busta:'🥔 busta salata',caramelle:'🍬 caramelle',biscotti:'🍪 biscotti/merendine',fresco:'🥪 fresco',igiene:'🧴 igiene',dolce:'🍫 snack dolce'};
-const FMTOK={carte:['carte','caramelle','dolce'],lattina:['lattina'],bottiglia:['bottiglia','acqua'],acqua:['acqua','bottiglia'],busta:['busta'],caramelle:['caramelle','dolce','carte'],biscotti:['biscotti','dolce'],dolce:['dolce','caramelle','biscotti'],fresco:['fresco'],igiene:['igiene','dolce','caramelle']};
+const FMTL={servizio:'🧰 articolo di servizio',carte:'🃏 carte da collezione',acqua:'💧 acqua',lattina:'🥫 lattina',bottiglia:'🍾 bottiglia',busta:'🥔 busta salata',caramelle:'🍬 caramelle',biscotti:'🍪 biscotti/merendine',fresco:'🥪 fresco',igiene:'🧴 igiene',dolce:'🍫 snack dolce'};
+const FMTOK={carte:['carte','caramelle','dolce'],lattina:['lattina'],bottiglia:['bottiglia','acqua'],acqua:['acqua','bottiglia'],busta:['busta'],caramelle:['caramelle','dolce','carte'],biscotti:['biscotti','dolce'],dolce:['dolce','caramelle','biscotti'],fresco:['fresco'],igiene:['igiene','servizio'],servizio:['servizio','igiene']};
 const MACNUM={TCN41:'Macchina 1',TCN42:'Macchina 2',TCN43:'Macchina 3',TCN44:'Macchina 4'};
 // quanto rende ogni scomparto al mese (pezzi × margine), il più lento per primo
 function spiraliLente(){ const cm=costMap(), out=[];
