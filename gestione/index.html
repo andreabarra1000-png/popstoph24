@@ -1252,14 +1252,14 @@ $('#c-save').onclick=async()=>{
 S.nvT=S.nvT||'idee'; S.nvSc=S.nvSc||{};
 // formato del prodotto: decide in quale spirale può andare
 function fmtP(n){ const x=String(n).toLowerCase();
-  if(/urin|steril|carte da gioco|modiano|accendin|\bpile\b|batteri|caricator|cavo |preserv|durex|control|test di|tampon|mascherin|guanti|ombrell/.test(x)) return 'servizio';
+  if(/urin|steril|carte da gioco|modiano|accendin|stilo|energizer|duracell|tampax|lycia|assorbent|\bpile\b|batteri|caricator|cavo |preserv|durex|control|test di|tampon|mascherin|guanti|ombrell/.test(x)) return 'servizio';
   if(/pok[eé]mon|one piece|magic|booster|yu-?gi|carte collez|panini|figurin/.test(x)) return 'carte';
   if(/acqua|water/.test(x)&&!/tonic/.test(x)) return 'acqua';
   if(/(50|33|25|35,5|35\.5)\s?cl|\b(330|250|355|500|473|440|400|200|220)\s?ml|lattina|\bcan\b|bottigli|\b0[,.]5\s?l/.test(x)||/red ?bull|monster|coca|pepsi|fanta|sprite|tennent|heineken|corona|peroni|estath|lemon ?soda|schweppes|dr ?pepper|capri.?sun|fritz|breezer|powerade|gatorade|prime\b|starbucks|santal|yoga|succo/.test(x)) return /500\s?ml|50\s?cl|0[,.]5\s?l|473|440/.test(x)?'bottiglia':'lattina';
   if(/patatin|chips|pringles|takis|lay'?s|san carlo|cheetos|doritos|popcorn|salatin|arachid|tarall|crackers|fonzies|rustica|highlander|amica|pai\b|tuc\b/.test(x)) return 'busta';
   if(/haribo|caramell|gomm|chewing|mentos|tic ?tac|vivident|lecca|chupa|skittles|m&m|smarties|jelly|liquiriz|marshmallow/.test(x)) return 'caramelle';
   if(/cookies|biscott|oreo|ringo|baiocchi|pan di stelle|gocciole|abbracci|tarallucci|crostatin|plumcake|merendin|brioche|kinder (delice|brioss|colazione)|fiesta|buondi|pain/.test(x)) return 'biscotti';
-  if(/tramezzin|panino|salam|biraghin|beretta|cracker|sandwich/.test(x)) return 'fresco';
+  if(/tramezzin|panino|salam|biraghin|beretta|cracker|sandwich|citterio|prosciutto|grissin|un due tris/.test(x)) return 'fresco';
   if(/gillette|venus|veet|preserv|control|durex|assorbent|lines|fazzolett|dentifric|spazzolin|sapone|shampoo|cerott|labello|test /.test(x)) return 'igiene';
   return 'dolce'; }
 const FMTL={servizio:'🧰 articolo di servizio',carte:'🃏 carte da collezione',acqua:'💧 acqua',lattina:'🥫 lattina',bottiglia:'🍾 bottiglia',busta:'🥔 busta salata',caramelle:'🍬 caramelle',biscotti:'🍪 biscotti/merendine',fresco:'🥪 fresco',igiene:'🧴 igiene',dolce:'🍫 snack dolce'};
@@ -1279,7 +1279,7 @@ function nvCard(o){ const sc=S.nvSc[nvNorm(o.n)]||{}; const st=sc.stato;
    ${o.perche?`<div class="nvp">${o.perche}</div>`:''}${swHtml(o.n)}
    <div class="nvb">${st==='prova'?`<button class="p" data-nvs="${esc(o.n)}" data-nvv="">🧪 In prova dal ${new Date(sc.ts).toLocaleDateString('it-IT')} · annulla</button>`:`<button class="p" data-nvs="${esc(o.n)}" data-nvv="prova">🧪 Lo provo</button><button data-nvs="${esc(o.n)}" data-nvv="no">👎 Non mi interessa</button>`}</div></div>`; }
 function renderNuovi(){ const box=$('#nv'); if(!box) return; const idee=(S.nvIdee&&S.nvIdee.items)||[], vado=(S.nvVado&&S.nvVado.items)||[];
-  const hai=new Set(items().map(i=>nvNorm(i.n)));
+  const haiL=items().map(i=>nvNorm(i.n)); const haiS=new Set(haiL); const hai={has:k=>haiS.has(k)||(k.length>=8&&haiL.some(h=>h.startsWith(k)||k.startsWith(h)))};
   const nasc=x=>(S.nvSc[nvNorm(x.n)]||{}).stato==='no';
   const okCat=x=>!x.alcol&&!/fiori|chrysanth|lysimach|garze|clism|disinfett|flaconcin|strauss|herbas|trauer|amarillis|pianta|vaso|sigarett|tabacc|vape|liquido|ricarica telef/i.test(x.n);
   const V=vado.filter(x=>okCat(x)&&!hai.has(nvNorm(x.n))&&!nasc(x)).slice(0,60).map(x=>({n:x.n,img:x.img,tag:'nuovo su Vado',dove:'cash & carry / fornitori',perche:'Caricato da poco nel catalogo Vado da altri gestori: ha già la foto, si aggiunge al menù in un attimo.'}));
