@@ -1267,10 +1267,10 @@ const FMTL={servizio:'🧰 articolo di servizio',carte:'🃏 carte da collezione
 const FMTOK={carte:['carte','caramelle','dolce'],lattina:['lattina'],bottiglia:['bottiglia','acqua'],acqua:['acqua','bottiglia'],busta:['busta'],caramelle:['caramelle','dolce','carte'],biscotti:['biscotti','dolce'],dolce:['dolce','caramelle','biscotti'],fresco:['fresco'],igiene:['igiene','servizio'],servizio:['servizio','igiene']};
 const MACNUM={TCN41:'Macchina 1',TCN42:'Macchina 2',TCN43:'Macchina 3',TCN44:'Macchina 4'};
 // quanto rende ogni scomparto al mese (pezzi × margine), il più lento per primo
-function spiraliLente(){ const cm=costMap(), out=[];
+function spiraliLente(){ const cm=costMap(), out=[]; const primo={}; (S.carichi||[]).forEach(c=>{ const t=Date.parse(c.ts||0); if(t&&(!primo[c.prodotto]||t<primo[c.prodotto])) primo[c.prodotto]=t; });
   MACS.forEach(m=>macSlots(m).forEach(x=>{ if(!x.n) return; const nSl=MACS.reduce((a,mm)=>a+macSlots(mm).filter(y=>y.n===x.n).length,0)||1; const v=vel(x.n)*30/nSl;
     const c=cm[x.n]?+cm[x.n].c:null, iva=cm[x.n]?.iva?+cm[x.n].iva:(/lattina|bottiglia|acqua|igiene/.test(fmtP(x.n))?22:10); const mu=c!=null&&x.p?x.p/(1+iva/100)-c:null;
-    const h=H()[x.n]; out.push({m,s:x.s,n:x.n,p:x.p,q:x.q,f:fmtP(x.n),pz:v,eur:mu!=null?v*mu:null,gg:h?h[3]:null}); }));
+    const h=H()[x.n]; const gp=primo[x.n]?Math.floor((Date.now()-primo[x.n])/864e5):null; const gg=gp!=null&&gp<30?gp:(h?h[3]:gp); out.push({m,s:x.s,n:x.n,p:x.p,q:x.q,f:fmtP(x.n),pz:v,eur:mu!=null?v*mu:null,gg}); }));
   return out.sort((a,b)=>(a.eur??a.pz*0.5)-(b.eur??b.pz*0.5)); }
 function sostPer(n,k=2){ const f=fmtP(n), ok=FMTOK[f]||[f], U=S._nvUsed||new Set(), L=(S._nvLente||spiraliLente()).filter(x=>ok.includes(x.f)&&!/acqua|sorgesana|lilia/i.test(x.n)&&(x.gg==null||x.gg>=14)); const seen=new Set(); let r=L.filter(x=>{ if(seen.has(x.n)||U.has(x.n)) return false; seen.add(x.n); return true; }).slice(0,k); if(!r.length) r=L.slice(0,k); r.forEach(x=>U.add(x.n)); S._nvUsed=U; return r; }
 const swHtml=n=>{ const l=sostPer(n); if(!l.length) return `<div class="sw">🎯 Nessuna spirale adatta da liberare: va in uno scomparto vuoto o nuovo.</div>`; return `<div class="sw">🎯 <b>Mettilo al posto di:</b>${l.map(x=>`<div class="r">• ${emo(x.n)} <span style="flex:1">${esc(x.n)} <small style="display:block;font-weight:600">${MACNUM[x.m]||x.m}, scomparto ${x.s} · vende ${x.pz<1?'meno di 1':Math.round(x.pz)} al mese${isAdm()&&x.eur!=null?' · ti resta '+eur0(x.eur)+' al mese':''}</small></span></div>`).join('')}</div>`; };
