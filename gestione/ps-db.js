@@ -606,3 +606,15 @@
     return pronto;
   };
 })();
+// Tecnomante (12/12): aperta come popup da tecnomante-quadro.pages.dev con ?tm=1, manda i dati di Pop Stop alla pagina che l'ha aperta e si chiude.
+(function(){
+  if(!/[?&]tm=1\b/.test(location.search)||!window.opener) return;
+  const DEST='https://tecnomante-quadro.pages.dev';
+  (async()=>{
+    for(let i=0;i<30;i++){
+      try{ if(window.psQuadroPopstop){ const q=await window.psQuadroPopstop(); if(q&&q.sections&&q.sections.length>3){ window.opener.postMessage({tipo:'popstop-quadro',q},DEST); setTimeout(()=>{ try{ window.close(); }catch(_){} },2000); return; } } }catch(_){}
+      await new Promise(r=>setTimeout(r,1500));
+    }
+    window.opener.postMessage({tipo:'popstop-quadro',errore:'gestionale non collegato su questo browser (accedi con il link via email)'},DEST);
+  })();
+})();
