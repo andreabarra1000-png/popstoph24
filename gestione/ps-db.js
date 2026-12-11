@@ -509,6 +509,49 @@
     const etich=`<div class="pg" style="display:block">${[1,2,3,4].map(lab).join('')}</div>`;
     stampa('Cartelli rider – Pop Stop h24',css+poster+etich);
   };
+  // Quadro progetti su Tecnomante (12/12): sezioni aggiornate per tecnomante-quadro.pages.dev/data/popstop.json
+  window.psQuadroPopstop=async function(){
+    const e2=v=>'€ '+(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const dK=d=>d.toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
+    const gL=k=>new Date(k+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'2-digit'});
+    const oggi=new Date(); const giorni=[]; for(let i=0;i<35;i++) giorni.push(dK(new Date(Date.now()-i*864e5)));
+    const {data:vd}=await sb.from('docs').select('path,data').in('path',giorni.map(g=>'vendite/g-'+g));
+    const V={}; (vd||[]).forEach(r=>V[r.path.slice(10)]=r.data||{});
+    const tot=g=>{ const x=V[g]||{}; return (+x.euro||0)+(+x.euroDelivery||0); }, mac=g=>+(V[g]||{}).euro||0, del=g=>+(V[g]||{}).euroDelivery||0;
+    const somma=(a,b)=>giorni.slice(a,b).reduce((s,g)=>s+tot(g),0);
+    const lun=(()=>{ const d=new Date(); const w=(d.getDay()+6)%7; return dK(new Date(Date.now()-w*864e5)); })();
+    const settGiorni=giorni.filter(g=>g>=lun), meseGiorni=giorni.filter(g=>g.slice(0,7)===giorni[0].slice(0,7));
+    const [sum,ord,sm,off,nvs,nvi,dep,cur]=await Promise.all(['sales/summary','ordini/live','stock/macchine','offerte/corrente','nuovi/scelte','nuovi/idee','deposito/current','vendite/cursore'].map(leggi));
+    const secs=[];
+    const ult=cur&&(cur.ultimoTs||cur.ts); const fermo=ult&&Date.now()-Date.parse(ult)>6*3600e3;
+    secs.push({title:'Stato dei dati',kind:'list',items:[{t:fermo?'Vendite Vado ferme':'Vendite aggiornate da Vado ogni 10 minuti',s:'Ultima vendita registrata: '+(ult?new Date(ult).toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'?')+' · fonte: gestionale popstoph24.it/gestione (server Supabase, via API Vado)',badge:fermo?'da controllare':'ok'}]});
+    const mediaSett=giorni.slice(1,29).reduce((s,g)=>s+tot(g),0)/28;
+    secs.push({title:'Incassi',kind:'stats',u:'https://popstoph24.it/gestione/',items:[
+      {l:'Oggi (finora)',v:e2(tot(giorni[0])),sub:'macchine '+e2(mac(giorni[0]))+' · delivery '+e2(del(giorni[0]))},
+      {l:'Ieri',v:e2(tot(giorni[1])),sub:gL(giorni[1])},
+      {l:'Questa settimana',v:e2(settGiorni.reduce((s,g)=>s+tot(g),0)),sub:'da lunedì '+gL(lun)},
+      {l:'Questo mese',v:e2(meseGiorni.reduce((s,g)=>s+tot(g),0)),sub:'media ultimi 28 gg '+e2(mediaSett)+' al giorno'}]});
+    secs.push({title:'Incasso giorno per giorno',kind:'bars',u:'https://popstoph24.it/gestione/',items:giorni.slice(0,14).reverse().map(g=>({l:gL(g),v:Math.round(tot(g)),txt:e2(tot(g))}))});
+    if(sum&&sum.perProdotto){ const pp=Object.entries(sum.perProdotto).sort((a,b)=>b[1]-a[1]);
+      secs.push({title:'Top 10 per pezzi venduti ('+(sum.period||'30 giorni')+')',kind:'bars',items:pp.slice(0,10).map(([n,q])=>({l:n,v:q,txt:q+' pz'}))}); }
+    if(ord&&ord.ordini){ const O=ord.ordini, sett=O.filter(o=>Date.now()-Date.parse(o.ts)<7*864e5), R=ord.riepilogo||{};
+      const sk=O.filter(o=>(o.macchine||[]).some(m=>m.erogati<m.pezzi&&/cancel|error/.test(m.stato))&&o.stato!=='annullato');
+      secs.push({title:'Ordini delivery',kind:'stats',u:'https://popstoph24.it/gestione/',items:[
+        {l:'Ultimi 7 giorni',v:String(sett.length),sub:e2(sett.reduce((s,o)=>s+(o.tot||0),0))+' (prezzi app)'},
+        {l:'In corso',v:String(R.aperti||0),sub:R.inRitardo?R.inRitardo+' in ritardo':'nessuno in ritardo'},
+        {l:'Dall\'ordine al ritiro',v:R.ritiroMediano!=null?R.ritiroMediano+' min':'–',sub:'di solito (60 gg)'},
+        {l:'Ritiri incompleti 60 gg',v:String(sk.length),sub:'rider che saltano una macchina o errori'}]});
+      secs.push({title:'Ultimi ordini',kind:'list',items:O.slice(0,6).map(o=>({t:(o.app||'')+' · '+new Date(o.ts).toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),s:(o.pz||0)+' pz · '+e2(o.tot||0)+(o.tempi&&o.tempi.ritiro!=null?' · ritirato in '+o.tempi.ritiro+' min':''),badge:o.stato}))}); }
+    if(sm&&sm.macchine){ const M=sm.macchine, nome={TCN41:'Macchina 1 (41)',TCN42:'Macchina 2 (42)',TCN43:'Macchina 3 (43)',TCN44:'Macchina 4 (44)'};
+      const pz=Object.values(M).reduce((a,l)=>a+l.reduce((s,x)=>s+(+x.q||0),0),0);
+      secs.push({title:'Le 4 macchine ora · '+pz+' pezzi',kind:'stats',items:Object.keys(nome).map(k=>({l:nome[k],v:(M[k]||[]).reduce((s,x)=>s+(+x.q||0),0)+' pezzi',sub:(M[k]||[]).filter(x=>x.n&&!(+x.q)).length+' scomparti vuoti'}))});
+      const vuoti=[]; Object.entries(M).forEach(([k,l])=>l.forEach(x=>{ if(x.n&&!(+x.q)) vuoti.push({t:x.n,s:(nome[k]||k)+' · scomparto '+x.s,badge:'vuoto'}); }));
+      secs.push({title:'Scomparti vuoti ('+vuoti.length+')',kind:'list',items:vuoti.slice(0,25)}); }
+    if(off&&off.items&&off.items.length) secs.push({title:'Offerte della settimana ('+off.items.length+')',kind:'list',items:off.items.slice(0,20).map(x=>({t:x.n,s:'metà prezzo'+(off.da?' dal '+off.da.split('-').reverse().join('/'):'')+(off.a?' al '+off.a.split('-').reverse().join('/'):'')}))});
+    const prova=Object.values((nvs&&nvs.items)||{}).filter(x=>x.stato==='prova');
+    secs.push({title:'Prodotti nuovi',kind:'list',items:[{t:((nvi&&nvi.items)||[]).length+' idee da provare nel gestionale',s:'sezione «Prodotti nuovi da provare»: idee di Claude, novità del catalogo Vado, già comprati, spirali lente'},...prova.map(x=>({t:x.n,s:'in prova dal '+new Date(x.ts).toLocaleDateString('it-IT'),badge:'in prova'}))]});
+    return {sections:secs,updatedAt:new Date().toISOString()};
+  };
   async function kit(o,cosa){
     const w=window.open('','_blank'); if(w) w.document.write('<p style="font-family:sans-serif;padding:20px">Preparo il kit…</p>');
     const its=o.items||[]; let h=''; let foto={}; try{ const f=await leggi('catalogo/foto'); foto=(f&&f.foto)||{}; }catch(_){}
