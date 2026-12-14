@@ -458,7 +458,7 @@ def layout(path, title, desc, body, ld, depth, active=""):
   <div><h3>Seguici</h3>{"".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for n, u in S["social"].items())}</div>
   <div><h3>Trovaci anche su</h3>{"".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for n, u in S.get("schede", {}).items())}</div>
 </div>
-<div class="wrap" style="margin-top:26px;font-size:.82rem">© {datetime.date.today().year} Enjoy Market S.r.l. · P.IVA {S.get("piva", "")} · Pop Stop h24 Casavatore · Le consegne a domicilio sono gestite dalle app partner quando il servizio è disponibile nella tua zona.</div>
+<div class="wrap" style="margin-top:26px;font-size:.82rem">© {datetime.date.today().year} Enjoy Market S.r.l. · P.IVA {S.get("piva", "")} · Pop Stop h24 Casavatore · Le consegne a domicilio sono gestite dalle app partner quando il servizio è disponibile nella tua zona. · Sito realizzato da <a href="https://tecnomante.com/popstop" style="display:inline">Tecnomante</a></div>
 </footer>
 <nav class="dock" aria-label="Azioni rapide">
   <a class="d1" href="{r}consegna-a-domicilio/#app"><span>🛵</span>Ordina</a>
