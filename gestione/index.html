@@ -350,6 +350,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 10px calc(10px +
       <button class="act a2" data-go="giro"><span class="em">🧺</span>Giro di ricarica</button>
       <button class="act a3" data-go="idee" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px"><span class="em" style="font-size:28px">💡</span>Idee per guadagnare di più</button>
       <button class="act a1" data-go="nuovi" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;background:linear-gradient(135deg,#ffd23f,#ffb300);color:#3a2c00"><span class="em" style="font-size:28px">🆕</span>Prodotti nuovi da provare</button>
+      <button class="act a1" data-go="ricount" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;background:linear-gradient(135deg,#1aa6b7,#0d7d8c);color:#fff"><span class="em" style="font-size:28px">📋</span>Riconteggio deposito</button>
     </div>
     <div id="al-box"></div>
     <div id="ord-box"></div>
@@ -439,6 +440,15 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 10px calc(10px +
     <div class="sub">Novità da comprare al cash &amp; carry o dai fornitori, e in quale spirale metterle al posto di un prodotto che vende poco.</div>
     <div class="chips" id="nv-tabs"></div>
     <div id="nv"></div>
+  </section>
+
+  <!-- RICONTEGGIO DEPOSITO (Andrea, 14/12/2026) -->
+  <section class="view" id="v-ricount">
+    <div class="ttl">📋 Riconteggio deposito</div>
+    <div class="sub" id="rc-sub"></div>
+    <input class="search" id="rc-q" placeholder="Cerca o aggiungi un prodotto…" autocomplete="off">
+    <div class="chips" id="rc-f"></div>
+    <div id="rc"></div>
   </section>
 
   <!-- ORDINI DELIVERY -->
@@ -1145,7 +1155,7 @@ $('#r-cam').onclick=()=>$('#r-file').click();
 $('#r-file').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) scanPhoto(f); };
 
 // ---------- navigazione ed eventi ----------
-function go(v){ if(v==='nuovi') setTimeout(renderNuovi,0); if(shOpen) closeSheet(); document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v)); document.querySelectorAll('.nv button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); scrollTo(0,0); }
+function go(v){ if(v==='nuovi') setTimeout(renderNuovi,0); if(v==='ricount') setTimeout(renderRc,0); if(shOpen) closeSheet(); document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v)); document.querySelectorAll('.nv button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); scrollTo(0,0); }
 document.addEventListener('click',e=>{
   const t=e.target;
   const n=t.closest('.nv button'); if(n){ go(n.dataset.v); return; }
@@ -1284,6 +1294,32 @@ function nvCard(o){ const sc=S.nvSc[nvNorm(o.n)]||{}; const st=sc.stato;
   return `<div class="nvc"><div class="nvh"><div class="ph">${o.img?`<img src="${esc(o.img)}" alt="" loading="lazy">`:emo(o.n)}</div><div class="nm"><div class="t">${esc(o.n)}</div><small>${o.tag?`<span class="tagx">${esc(o.tag)}</span>`:''}${FMTL[fmtP(o.n)]}${o.dove?' · 🛒 '+esc(o.dove):''}</small></div></div>
    ${o.perche?`<div class="nvp">${o.perche}</div>`:''}${swHtml(o.n)}
    <div class="nvb">${st==='prova'?`<button class="p" data-nvs="${esc(o.n)}" data-nvv="">🧪 In prova dal ${new Date(sc.ts).toLocaleDateString('it-IT')} · annulla</button>`:`<button class="p" data-nvs="${esc(o.n)}" data-nvv="prova">🧪 Lo provo</button><button data-nvs="${esc(o.n)}" data-nvv="no">👎 Non mi interessa</button>`}</div></div>`; }
+// RICONTEGGIO DEPOSITO: elenco fisso (deposito/riconteggio) con quanto risulta e quanto si conta; ogni numero contato aggiorna subito il deposito.
+S.rc=null; S.rcF='da'; 
+const RCREP={acqua:'💧 Acqua',alcol:'🍺 Alcolici',bibite:'🥤 Bibite',dolci:'🍫 Dolci',energy:'⚡ Energy',latte:'🥛 Latte',persona:'🧴 Persona',salati:'🍟 Salati'};
+function renderRc(){ const box=$('#rc'); if(!box) return; const q=($('#rc-q').value||'').toLowerCase().trim();
+  if(!S.rc||!S.rc.items){ $('#rc-sub').textContent=''; $('#rc-f').innerHTML=''; box.innerHTML='<div class="card" style="padding:16px">Nessun riconteggio aperto. '+(isAdm()?'<button class="btn" data-rcnew="1">📋 Inizia il riconteggio</button>':'Lo apre Andrea.')+'</div>'; return; }
+  const it=S.rc.items, names=Object.keys(it); const fatti=names.filter(n=>it[n].c!=null), diff=fatti.filter(n=>+it[n].c!==+it[n].a);
+  $('#rc-sub').innerHTML=`Aperto il ${fmtDate(S.rc.creato)} · <b>${fatti.length}/${names.length} contati</b>${diff.length?` · ${diff.length} con differenze`:''}<div style="height:8px;background:#e6eef0;border-radius:6px;margin-top:6px"><div style="height:8px;border-radius:6px;background:#1aa6b7;width:${names.length?Math.round(fatti.length*100/names.length):0}%"></div></div>`+(isAdm()?'':'<br>🔒 Il deposito lo può correggere solo Andrea.')+(isAdm()&&fatti.length===names.length&&names.length?' <button class="btn" data-rcend="1">✅ Chiudi il riconteggio</button>':'');
+  $('#rc-f').innerHTML=[['da','Da contare'],['ok','Contati'],['diff','Differenze'],['all','Tutti']].map(([k,l])=>`<button class="chip${S.rcF===k?' on':''}" data-rcf="${k}">${l}</button>`).join('');
+  let ls=names; if(q) ls=ls.filter(n=>n.toLowerCase().includes(q)); else if(S.rcF==='da') ls=ls.filter(n=>it[n].c==null); else if(S.rcF==='ok') ls=ls.filter(n=>it[n].c!=null); else if(S.rcF==='diff') ls=diff;
+  const by={}; ls.forEach(n=>{ const c=cat(n); (by[c]=by[c]||[]).push(n); });
+  let h=Object.keys(by).sort().map(c=>`<div class="sub" style="margin:14px 4px 6px;font-weight:800">${RCREP[c]||c}</div><div class="card">`+by[c].sort((a,b)=>a.localeCompare(b)).map(n=>{ const x=it[n], d=x.c!=null?(+x.c-+x.a):null;
+    return `<div class="row"><div class="av">${emo(n)}</div><div class="nm"><div class="t">${esc(n)}</div><small>risulta <b>${x.a}</b> · ${x.c==null?'<span style="color:#b26a00">🟡 da contare</span>':(d===0?'✅ contato, giusto':`✅ contato · <b style="color:${d<0?'#b3261e':'#1b7f3b'}">${d>0?'+':''}${d}</b>`)}</small></div>
+    ${isAdm()?`<div class="step"><button data-rcstep="-1" data-n="${esc(n)}">−</button><input type="number" min="0" inputmode="numeric" data-rc="${esc(n)}" value="${x.c==null?'':x.c}" placeholder="?"><button data-rcstep="1" data-n="${esc(n)}">+</button></div>`:`<span class="pill neu">${x.c==null?'?':x.c}</span>`}</div>`; }).join('')+'</div>').join('');
+  if(q&&isAdm()){ const extra=items().map(i=>i.n).filter(n=>!it[n]&&n.toLowerCase().includes(q)).slice(0,8); if(extra.length) h+=`<div class="sub" style="margin:14px 4px 6px">Non in lista: tocca per aggiungerlo</div><div class="card">`+extra.map(n=>`<div class="row clk" data-rcadd="${esc(n)}"><div class="av">${emo(n)}</div><div class="nm"><div class="t">${esc(n)}</div><small>➕ aggiungi al riconteggio</small></div></div>`).join('')+'</div>'; }
+  box.innerHTML=h||'<div class="card" style="padding:16px">'+(S.rcF==='da'?'🎉 Hai contato tutto!':'Niente qui.')+'</div>'; }
+let rcT=null; function saveRc(){ clearTimeout(rcT); rcT=setTimeout(()=>saveQ('deposito/riconteggio',()=>S.rc,'📋 Riconteggio salvato'),500); }
+function rcSet(n,v){ if(!isAdm()||!S.rc||!S.rc.items[n]) return; v=Math.max(0,Math.round(+v||0)); S.rc.items[n].c=v; S.rc.items[n].ts=new Date().toISOString(); saveRc(); saveDep(n,v); renderRc(); }
+document.addEventListener('click',e=>{ const t=e.target;
+  const f=t.closest('[data-rcf]'); if(f){ S.rcF=f.dataset.rcf; renderRc(); return; }
+  const st=t.closest('[data-rcstep]'); if(st){ const n=st.dataset.n, x=S.rc&&S.rc.items[n]; if(!x) return; rcSet(n,(x.c==null?x.a:+x.c)+(+st.dataset.rcstep)); return; }
+  const ad=t.closest('[data-rcadd]'); if(ad&&S.rc){ const n=ad.dataset.rcadd; S.rc.items[n]={a:Math.max(0,Math.round(depQ(n))),c:null}; $('#rc-q').value=n; saveRc(); renderRc(); return; }
+  if(t.closest('[data-rcnew]')){ const its={}; items().filter(i=>i.qd>0).forEach(i=>its[i.n]={a:Math.round(i.qd),c:null}); S.rc={creato:new Date().toISOString(),items:its}; saveRc(); renderRc(); return; }
+  if(t.closest('[data-rcend]')){ S.rc.chiuso=new Date().toISOString(); saveQ('deposito/riconteggio-'+S.rc.creato.slice(0,10),()=>S.rc,'📋 Archiviato'); S.rc=null; saveQ('deposito/riconteggio',()=>({}),'✅ Riconteggio chiuso'); renderRc(); return; }
+});
+document.addEventListener('change',e=>{ const n=e.target.dataset&&e.target.dataset.rc; if(n!=null&&e.target.value!=='') rcSet(n,e.target.value); });
+document.addEventListener('input',e=>{ if(e.target.id==='rc-q') renderRc(); });
 function renderNuovi(){ const box=$('#nv'); if(!box) return; S._nvUsed=new Set(); S._nvLente=spiraliLente(); const idee=(S.nvIdee&&S.nvIdee.items)||[], vado=(S.nvVado&&S.nvVado.items)||[];
   const haiL=items().map(i=>nvNorm(i.n)); const haiS=new Set(haiL); const hai={has:k=>haiS.has(k)||(k.length>=8&&haiL.some(h=>h.startsWith(k)||k.startsWith(h)))};
   const nasc=x=>(S.nvSc[nvNorm(x.n)]||{}).stato==='no';
@@ -1433,6 +1469,7 @@ setInterval(()=>{ if(S.ord) renderOrd(); },60000);
   sub('settings/riordino',v=>{ if(v&&v.soglia!=null){ S.soglia=v.soglia; S.target=v.target||8; $('#soglia').value=S.soglia; $('#target').value=S.target; render(); } });
   sub('stock/macchine',v=>{ S.mac=v; render(); });
   sub('ordini/live',v=>{ S.ord=v; renderOrd(); });
+  sub('deposito/riconteggio',v=>{ if(Date.now()-(W['deposito/riconteggio']||0)<4000) return; S.rc=(v&&v.items)?v:null; renderRc(); });
   sub('nuovi/idee',v=>{ S.nvIdee=v; renderNuovi(); });
   sub('nuovi/vado',v=>{ S.nvVado=v; renderNuovi(); });
   sub('nuovi/scelte',v=>{ S.nvSc=(v&&v.items)||{}; renderNuovi(); });
