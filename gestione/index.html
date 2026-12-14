@@ -578,7 +578,12 @@ function sostMap(){ const key=(S.mac?.updatedAt||'')+'|'+JSON.stringify(S.dep||{
   vuoti.forEach(x=>{ const l=sostituti(x.n,usati,2); l.forEach(y=>usati.add(y)); if(l.length) out[x.m+'|'+x.s]=l; }); return _sost=out; }
 const sostTxt=x=>{ const l=sostMap()[x.m+'|'+x.s]; return l&&l.length?`<small class="sost">💡 Non c'è in deposito: metti ${l.map(y=>`<b>${esc(y)}</b> (🏬 ${Math.max(0,depQ(y))})`).join(' oppure ')}</small>`:''; };
 // ---------- render ----------
-function render(){
+// 14/12/2026 (Andrea): merce comprata e caricata direttamente in macchina senza passare dal deposito fa andare il deposito sotto zero.
+// Quando succede, il deposito di quel prodotto riparte da 0 (agganciato ai livelli Vado di adesso), così resta sempre allineato.
+let _negT=0; function fixDepNeg(){ if(!isAdm()||!S.mac||!S.carichi||Date.now()-_negT<60000) return; _negT=Date.now(); let ch=[];
+  for(const n of Object.keys(S.dep||{})){ if(depQ(n)<0){ S.dep[n]={q:0,ts:new Date().toISOString(),...fotoDep(n),azzerato:'sotto zero: caricato in macchina direttamente dalla spesa'}; ch.push(n); } }
+  if(ch.length) saveQ('deposito/current',()=>({items:S.dep}),'🏬 Deposito riallineato: '+ch.length+' prodotti caricati direttamente in macchina'); }
+function render(){ try{ fixDepNeg(); }catch(e){}
   const it=items();
   if(S.stock) $('#sync').textContent='Aggiornato il '+fmtDate(S.mac?.updatedAt||S.stock.updatedAt);
   const h=new Date().getHours(); $('#hello').innerHTML=(h<6?'Buonanotte! 🌙':h<13?'Buongiorno! ☀️':h<19?'Buon pomeriggio! 👋':'Buonasera! 🌆')+'<br><span>Pop Stop h24</span>';
