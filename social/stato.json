@@ -1,6 +1,6 @@
 {
- "ultimoFormato": "ieri",
- "ultimoGiorno": "2026-12-17",
+ "ultimoFormato": "ultimi",
+ "ultimoGiorno": "2026-12-18",
  "storico": [
   {
    "giorno": "2026-12-02",
@@ -61,6 +61,10 @@
   {
    "giorno": "2026-12-17",
    "formato": "ieri"
+  },
+  {
+   "giorno": "2026-12-18",
+   "formato": "ultimi"
   }
  ]
 }
