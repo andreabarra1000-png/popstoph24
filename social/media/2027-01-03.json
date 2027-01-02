@@ -19,5 +19,6 @@
  "video": "https://popstoph24.it/social/media/2027-01-03.mp4",
  "copertina": "https://popstoph24.it/social/media/2027-01-03.jpg",
  "attivo": false,
- "programmato": false
+ "programmato": false,
+ "avvisato": true
 }
